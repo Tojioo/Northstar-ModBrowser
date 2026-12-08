@@ -51,7 +51,8 @@ function New-FakePackage([string] $FolderName) {
 }
 
 function Get-PackageFolders([string] $Package) {
-    @(Get-ChildItem $packages -Directory -Filter "$Package-*" | ForEach-Object Name)
+    # The leading comma keeps a single folder name an array instead of unrolling it to a string
+    , @(Get-ChildItem $packages -Directory -Filter "$Package-*" | ForEach-Object Name)
 }
 
 $receiverStart = @{

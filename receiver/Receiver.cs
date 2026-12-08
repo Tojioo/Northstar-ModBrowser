@@ -4,12 +4,14 @@ using System.IO.Compression;
 using System.Net.Http.Json;
 using System.Text.Json;
 using System.Text.RegularExpressions;
+using Microsoft.VisualBasic.FileIO;
 using Microsoft.Win32;
 
 const string ModFolderName = "Tojioo.ModBrowser";
 const string TitanfallSteamAppId = "1237970";
 const string PackageListUrl = "https://northstar.thunderstore.io/api/v1/package/";
 
+var permanentDelete = args.Contains("--permanent-delete");
 var gameFolder = args.FirstOrDefault(argument => !argument.StartsWith("--", StringComparison.Ordinal)) ?? FindSteamGameFolder();
 if (gameFolder is null || !File.Exists(Path.Combine(gameFolder, "NorthstarLauncher.exe")))
 {
@@ -124,6 +126,8 @@ async Task<Response> HandleRequestAsync(string requestFile)
         {
             "status" => ("ok", "Receiver running."),
             "install" => await InstallAsync(package),
+            "update" => await UpdateAsync(package),
+            "uninstall" => Uninstall(package),
             _ => ("rejected", $"Unknown request type '{request?.Type}'."),
         };
 
@@ -179,6 +183,77 @@ async Task<(string Status, string Message)> InstallWithDependenciesAsync(Thunder
     }
 
     return ("ok", $"Installed {string.Join(", ", installed)}.");
+}
+
+async Task<(string Status, string Message)> UpdateAsync(string requested)
+{
+    var catalog = await LoadCatalogAsync();
+    var package = catalog.GetValueOrDefault(requested);
+
+    var rejectReason = RejectReason(requested, package);
+    if (rejectReason is not null)
+    {
+        return ("rejected", rejectReason);
+    }
+
+    var oldFolders = InstalledFolders(package!.FullName);
+    if (oldFolders.Count == 0)
+    {
+        return ("rejected", $"{package.FullName} is not installed.");
+    }
+
+    if (oldFolders.Contains(package.Versions[0].FullName))
+    {
+        return ("rejected", $"{package.FullName} is up to date.");
+    }
+
+    var (status, message) = await InstallWithDependenciesAsync(package, catalog);
+    if (status != "ok")
+    {
+        return (status, message);
+    }
+
+    // Removed only after the new version is in place, so a failed download keeps the old one
+    foreach (var folder in oldFolders)
+    {
+        RemoveFolder(Path.Combine(packagesFolder, folder));
+    }
+
+    return ("ok", $"{message} Removed {string.Join(", ", oldFolders)}. Reload mods to apply.");
+}
+
+(string Status, string Message) Uninstall(string requested)
+{
+    var folders = InstalledFolders(requested);
+    if (folders.Count == 0)
+    {
+        return ("rejected", $"{requested} is not installed.");
+    }
+
+    foreach (var folder in folders)
+    {
+        RemoveFolder(Path.Combine(packagesFolder, folder));
+    }
+
+    return ("ok", $"Removed {string.Join(", ", folders)}. Reload mods to apply.");
+}
+
+List<string> InstalledFolders(string package) =>
+    InstalledPackages()
+        .Where(installed => installed.Package == package)
+        .Select(installed => $"{installed.Package}-{installed.Version}")
+        .ToList();
+
+void RemoveFolder(string path)
+{
+    // Tests pass --permanent-delete, so test runs don't fill the Recycle Bin
+    if (permanentDelete || !OperatingSystem.IsWindows())
+    {
+        Directory.Delete(path, recursive: true);
+        return;
+    }
+
+    FileSystem.DeleteDirectory(path, UIOption.OnlyErrorDialogs, RecycleOption.SendToRecycleBin);
 }
 
 // Depth first, so every dependency comes before the package that needs it
