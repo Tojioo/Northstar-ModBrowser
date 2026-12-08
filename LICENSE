@@ -1,0 +1,229 @@
+			 ATTRIBUTION-NONCOMMERCIAL-SHAREALIKE SOURCE LICENSE
+			           Version 2.0 (ANC-SA-2.0)
+
+ Copyright (C) 2026 Tojioo. All rights reserved.
+
+ This software and associated documentation files (the "Software") are
+ provided under the following terms and conditions.
+
+						  1. DEFINITIONS
+
+  "Software" refers to the source code, compiled code, Packages,
+documentation, and associated files in this distribution.
+
+  "Original Author" refers to the copyright holder named above.
+
+  "Repository" refers to the original source code repository maintained
+by the Original Author.
+
+  "Modified Version" refers to any derivative work based on the
+Software.
+
+  "Package" refers to a built or packaged form of the Software or of a
+Modified Version that is meant for installation, such as an archive
+uploaded to a mod repository.
+
+  "Approved Host" refers to a host listed in Section 6 of the most
+recent version of this License in the Repository.
+
+  "Contribution" refers to any work submitted to the Repository, such as
+a pull request or a patch.
+
+  "Third-Party Material" refers to parts of the Software that were
+written by others and are licensed under their own terms.
+
+						2. GRANT OF RIGHTS
+
+  Subject to the terms and conditions of this License, permission is
+hereby granted, free of charge, to any person obtaining a copy of this
+Software to:
+
+  a) Use the Software for any lawful purpose, including activities that
+earn money indirectly as described in Section 3.
+
+  b) Copy and share the source code free of charge, provided that this
+License and the copyright notice are included. This includes public
+forks with changes on source code hosting services such as GitHub that
+are used to develop Contributions or Modified Versions.
+
+  c) Modify the Software and create Modified Versions, provided that:
+	- Modified Versions are clearly marked as such and distinguished
+	  from the original Software
+	- The original copyright notice and this License are retained
+	- Prominent notice is given that changes were made, including the
+	  date of modification
+
+  d) Publicly distribute Modified Versions, provided that:
+	- No fee or compensation is charged for the distribution
+	- Clear and conspicuous credit is given to the Original Author
+	- A hyperlink or URL reference to the Repository is included in the
+	  documentation or primary interface
+	- The Modified Version is licensed under ANC-SA-2.0 or a later
+	  version of this License published by the Original Author
+	- The source code of the Modified Version is made publicly available
+	- Packages are distributed only as described in Section 5
+
+  e) Submit Contributions to the Repository under the terms of
+Section 8.
+
+				   3. INDIRECT COMMERCIAL USE
+
+  Earning money with activities in which the Software is used but not
+sold is permitted. This includes, but is not limited to:
+	- Streaming or recording gameplay in which the Software is used
+	- Publishing videos, articles, guides, or reviews about the Software
+	- Receiving donations, sponsorships, or advertising revenue for such
+	  content, provided they do not grant access to the Software
+	- Taking part in or organizing tournaments and events
+
+						 4. RESTRICTIONS
+
+  The following actions are expressly prohibited without prior written
+permission from the Original Author:
+
+  a) Selling, renting, licensing for a fee, or otherwise charging for
+the Software or any Modified Version.
+
+  b) Granting earlier, exclusive, or additional access to the Software
+or any Modified Version in exchange for payment, donations, or
+subscriptions, including through membership platforms such as Patreon
+or Ko-fi.
+
+  c) Including the Software or any Modified Version in a paid product,
+service, subscription, or bundle. This includes paid server access,
+ranks, or perks on servers that run the Software.
+
+  d) Hosting or distributing Packages anywhere other than on an Approved
+Host. This includes websites financed by advertising.
+
+  e) Distributing Modified Versions without clear attribution to the
+Original Author and a reference to the Repository.
+
+  f) Removing, obscuring, or altering this License, copyright notices,
+or attribution information.
+
+  g) Using the name, trademarks, or branding of the Original Author to
+endorse or promote Modified Versions without express written
+permission.
+
+					   5. PACKAGE DISTRIBUTION
+
+  Packages of the Software and of Modified Versions may only be
+published on Approved Hosts.
+
+  Mod managers and other clients that only download Packages from an
+Approved Host on behalf of their users are not hosts and need no
+approval. This includes FlightCore, r2modman, and Thunderstore Mod
+Manager.
+
+  A complete and unmodified mirror of an Approved Host's entire catalog
+is tolerated until the Original Author objects. Hosting the Software on
+its own or together with a selection of other packages is not.
+
+  Source code is not affected by this Section. It may be shared as
+described in Section 2(b).
+
+						 6. APPROVED HOSTS
+
+  The following hosts are approved:
+	- Thunderstore (thunderstore.io and its community subdomains such as
+	  northstar.thunderstore.io), including while it is financed by
+	  advertising
+	- The release page of the Repository
+
+  The Original Author may add or remove Approved Hosts at any time by
+updating this Section in the Repository, for example when a host's
+business practices are no longer acceptable. Packages on a removed host
+must be taken down within 30 days.
+
+					  7. THIRD-PARTY MATERIAL
+
+  Third-Party Material remains under its own license. This License does
+not apply to it and does not restrict any right its license grants.
+
+  Files that contain Third-Party Material name its origin and license in
+a header. The full license texts are listed under THIRD-PARTY NOTICES
+below. Changes the Original Author made to Third-Party Material are
+licensed under this License.
+
+						 8. CONTRIBUTIONS
+
+  Contributions to the Repository are licensed under this License. By
+submitting a Contribution, the contributor also grants the Original
+Author a perpetual, worldwide, royalty-free, and irrevocable right to
+use, modify, and relicense the Contribution under any other terms,
+including open source licenses such as the MIT License.
+
+  The contributor confirms that they have the right to submit the
+Contribution under these terms.
+
+					  9. ADDITIONAL LICENSES
+
+  The Original Author may offer the Software under other terms in
+addition to this License. Such offers do not change the rights of
+anyone who received the Software under this License.
+
+					 10. PRIVATE MODIFICATIONS
+
+  Modified Versions that do not meet the requirements of Section 2(d)
+may only be used privately by an individual or within a single
+organization. Apart from the forks described in Section 2(b), they may
+not be distributed, shared, or made accessible to third parties in any
+form. This includes Packages, binary distributions,
+Software-as-a-Service offerings, and network-accessible applications.
+
+					 11. DISCLAIMER OF WARRANTY
+
+  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
+MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE, TITLE, AND
+NON-INFRINGEMENT. IN NO EVENT SHALL THE COPYRIGHT HOLDER(S) OR
+ORIGINAL AUTHOR BE LIABLE FOR ANY CLAIM, DAMAGES, OR OTHER LIABILITY,
+WHETHER IN AN ACTION OF CONTRACT, TORT, OR OTHERWISE, ARISING FROM,
+OUT OF, OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
+DEALINGS IN THE SOFTWARE.
+
+					12. LIMITATION OF LIABILITY
+
+  IN NO EVENT SHALL THE ORIGINAL AUTHOR OR COPYRIGHT HOLDER(S) BE
+LIABLE FOR ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR
+CONSEQUENTIAL DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF
+SUBSTITUTE GOODS OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR
+BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY,
+WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE
+OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN
+IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+
+						 13. TERMINATION
+
+  This License and the rights granted hereunder will terminate
+automatically upon any breach by you of the terms of this License.
+Individuals or entities who have received Modified Versions from you
+under this License, however, will not have their licenses terminated
+provided they remain in full compliance.
+
+					  14. GENERAL PROVISIONS
+
+  a) This License constitutes the entire agreement between the parties
+with respect to the Software licensed hereunder.
+
+  b) If any provision of this License is held to be unenforceable, such
+provision shall be reformed only to the extent necessary to make it
+enforceable.
+
+  c) This License shall be governed by and construed in accordance with
+the laws of the jurisdiction in which the Original Author resides,
+without regard to its conflict of law provisions.
+
+  d) No modification of this License is valid unless made in writing
+by the Original Author.
+
+						  15. ACCEPTANCE
+
+  By using, copying, modifying, or distributing the Software, you
+indicate your acceptance of this License and all its terms and
+conditions.
+
+						THIRD-PARTY NOTICES
+
+  None.
