@@ -78,11 +78,11 @@ Kept from today, unchanged: request types (`status`, `install`, `update`, `unins
 
 1. Open `<profile>\Tojioo.ModBrowser.lock` with `FileMode.OpenOrCreate`, `FileAccess.ReadWrite`, `FileShare.Read` and keep it open. An `IOException` other than `DirectoryNotFoundException` means another instance holds it. A missing profile folder is no lock conflict and fails the start. That instance logs `ModBrowser receiver: profile already in use`, touches no file and stops.
 2. Clean start, best effort: permanently delete `request.json`, `request.processing`, `response.json`, the temp response, `.staging` and `.trash`. Each item has its own try, missing folders are skipped, failures are logged.
-3. Pending removals: each folder in `.pending` goes through the delete strategy. Removed ones leave the list.
+3. Pending removals: each folder in `.pending` goes through the delete strategy. Removed ones leave the list. A folder whose removal fails leaves the list too and counts as installed again, with the warning `Could not remove <folder> at start, it stays installed: <message>`.
 4. Log `ModBrowser receiver <version> ready, profile <path>`, with ` (debug)` appended when debug is on.
 5. Start the loop.
 
-In game, steps 1 to 4 run synchronously in `Init`, which Northstar calls before it creates the UI VM and before it loads mods. Everything up to the loop sits inside a catch that logs.
+In game, steps 1 to 4 run in `Init` on a worker thread that `Init` starts and joins at once, because the Windows shell (the Recycle Bin call) must not run on the game's main thread before the game has set up COM. Northstar calls `Init` before it creates the UI VM and before it loads mods. The thread catches every exception and hands it back to `Init`, whose catch logs it. On a dedicated server (`-dedicated` on the hooked command line) `Init` only starts the log queue, logs `ModBrowser receiver not started on a dedicated server` and returns. The plugin reports context client and dedicated, so Northstar never unloads it with `FreeLibrary` after the Native AOT runtime has started.
 
 ## Data flow
 
@@ -107,7 +107,7 @@ In game, steps 1 to 4 run synchronously in `Init`, which Northstar calls before 
 5. Update and uninstall try every old folder and report all that failed. Per folder:
    - Call the delete strategy.
    - If that fails, move every `*.dll` below the folder's `plugins` to `<profile>\Tojioo.ModBrowser.trash\<guid>.dll.old` (Windows allows renaming a loaded DLL) and call the delete strategy again.
-   - If that fails too, add the folder to `.pending` and leave it out of `installed[]`. The answer stays `ok` and says "<folder> is removed at the next game start." For update it names the new version as installed. Such an answer ends with "Restart the game to apply." instead of "Reload mods to apply.", because a mod reload would load the leftover folder again.
+   - If that fails too, add the folder to `.pending` and leave it out of `installed[]`. The answer stays `ok` and says "<folder> is removed at the next game start." For update it names the new version as installed. Such an answer ends with "Restart the game to apply." instead of "Reload mods to apply.", because a mod reload would load the leftover folder again. If the removal fails again at the next start, the folder leaves `.pending` and counts as installed again (see Startup step 3).
 6. Native stubs. `RunFrame`, `OnSqvmCreated`, `OnSqvmDestroying` and `OnLibraryLoaded` point to a `ret` stub, `Unload` to `xor eax, eax; ret`. Both live in memory from `VirtualAlloc`, switched to `PAGE_EXECUTE_READ`. The game's main thread then never enters the .NET runtime every frame and never waits for its garbage collector. `Finalize` stays managed. It runs once and releases the log thread.
 7. HTTP. One `HttpClient` per core with gzip and Brotli decompression and the User-Agent `Tojioo.ModBrowser/<version>`. The parsed catalog is cached for 5 minutes.
 8. Every `[UnmanagedCallersOnly]` method with code that can throw catches everything. The loop catches everything per tick. The log thread catches everything per line. An exception escaping any of them would end the game.
