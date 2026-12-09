@@ -4,6 +4,7 @@
 #:property AllowUnsafeBlocks=true
 #:property RuntimeIdentifier=win-x64
 
+using System.Collections.Concurrent;
 using System.IO.Compression;
 using System.Net.Http.Json;
 using System.Runtime.CompilerServices;
@@ -20,10 +21,11 @@ static unsafe class NorthstarPlugin
     static nint callbacks;
     static nint sys;
     static readonly nint name = Marshal.StringToHGlobalAnsi("ModBrowser");
-    static readonly nint logName = Marshal.StringToHGlobalAnsi("MODBRWSR");
+    static readonly nint logName = Marshal.StringToHGlobalAnsi("MODBROWSR");
     static readonly nint dependencyName = Marshal.StringToHGlobalAnsi("MODBROWSER");
-    static CancellationTokenSource? stop;
-    static Task? loop;
+
+    // Bounded, so a console that stays blocked can't grow it without limit
+    static readonly BlockingCollection<(int Level, string Message)> logQueue = new(boundedCapacity: 256);
 
     [UnmanagedCallersOnly(EntryPoint = "CreateInterface")]
     static nint CreateInterface(byte* interfaceName, int* status)
@@ -123,8 +125,8 @@ static unsafe class NorthstarPlugin
                 sys = createInterface(sysNamePointer, null);
             }
 
-            stop = new CancellationTokenSource();
-            loop = Task.Run(() => Receiver.RunAsync(stop.Token));
+            new Thread(WriteLogs) { IsBackground = true, Name = "ModBrowser log" }.Start();
+            Task.Run(Receiver.RunAsync);
             Log(0, $"Loaded, watching {Receiver.SaveFolder}");
         }
         catch (Exception exception)
@@ -138,21 +140,9 @@ static unsafe class NorthstarPlugin
     {
     }
 
+    // Refused, because Northstar would then call FreeLibrary while the runtime's own threads still run code in this DLL
     [UnmanagedCallersOnly]
-    static byte Unload(nint self)
-    {
-        try
-        {
-            stop?.Cancel();
-            loop?.Wait(TimeSpan.FromSeconds(2));
-        }
-        catch
-        {
-            // The loop ends with an OperationCanceledException, which is the expected way out
-        }
-
-        return 1;
-    }
+    static byte Unload(nint self) => 0;
 
     [UnmanagedCallersOnly]
     static void OnSqvmCreated(nint self, nint sqvm)
@@ -175,13 +165,31 @@ static unsafe class NorthstarPlugin
     }
 
     /// <summary>
-    /// Writes a line to the Northstar log under the plugin's prefix.
+    /// Queues a line for the Northstar log under the plugin's prefix.
     /// </summary>
     /// <param name="level">0 info, 1 warning, 2 error.</param>
     /// <param name="message">The text to log.</param>
-    /// <remarks>Northstar finds the plugin by the caller's return address, so this must stay a direct call from this module.</remarks>
+    /// <remarks>Never blocks. A text selection in the NorthstarLauncher console blocks every console write, which would otherwise stop request handling. Lines beyond 256 waiting ones are dropped.</remarks>
+    public static void Log(int level, string message) => logQueue.TryAdd((level, message));
+
+    static void WriteLogs()
+    {
+        foreach (var (level, message) in logQueue.GetConsumingEnumerable())
+        {
+            // An exception escaping this thread would end the game process
+            try
+            {
+                WriteLog(level, message);
+            }
+            catch
+            {
+            }
+        }
+    }
+
+    // Northstar finds the plugin by the caller's return address, so this must stay a direct call from this module
     [MethodImpl(MethodImplOptions.NoInlining)]
-    public static void Log(int level, string message)
+    static void WriteLog(int level, string message)
     {
         if (sys == 0)
         {
@@ -220,13 +228,12 @@ static class Receiver
     public static readonly string SaveFolder = Path.Combine(Profile, "save_data", ModFolderName);
 
     /// <summary>
-    /// Polls the save folder for requests until cancelled.
+    /// Polls the save folder for requests for the rest of the game session.
     /// </summary>
-    /// <param name="cancellationToken">Stops the loop when the plugin unloads.</param>
-    public static async Task RunAsync(CancellationToken cancellationToken)
+    public static async Task RunAsync()
     {
         using var timer = new PeriodicTimer(TimeSpan.FromMilliseconds(500));
-        while (await timer.WaitForNextTickAsync(cancellationToken))
+        while (await timer.WaitForNextTickAsync())
         {
             // A failed tick must never end the loop or reach the game
             try
