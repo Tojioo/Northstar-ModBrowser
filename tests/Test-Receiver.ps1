@@ -42,18 +42,20 @@ function Assert-Equal($Actual, $Expected, [string] $What) {
     }
 }
 
-function Send-Request([string] $Type, [string] $Package = '', [int] $TimeoutSeconds = 120) {
+function Write-Request([string] $Type, [string] $Package = '') {
     $script:requestCount++
     $id = "test-$script:requestCount"
-    $responseFile = Join-Path $save 'response.json'
-    Remove-Item $responseFile -ErrorAction SilentlyContinue
     @{ id = $id; type = $Type; package = $Package } | ConvertTo-Json -Compress | Set-Content -NoNewline (Join-Path $save 'request.json')
+    $id
+}
 
+function Wait-Response([string] $Id, [int] $TimeoutSeconds = 120) {
+    $responseFile = Join-Path $save 'response.json'
     $deadline = (Get-Date).AddSeconds($TimeoutSeconds)
     while ((Get-Date) -lt $deadline) {
         if (Test-Path $responseFile) {
             $response = Get-Content $responseFile -Raw | ConvertFrom-Json
-            if ($response.id -eq $id) {
+            if ($response.id -eq $Id) {
                 return $response
             }
         }
@@ -61,7 +63,17 @@ function Send-Request([string] $Type, [string] $Package = '', [int] $TimeoutSeco
         Start-Sleep -Milliseconds 250
     }
 
-    throw "No response to '$Type $Package' within $TimeoutSeconds s"
+    $null
+}
+
+function Send-Request([string] $Type, [string] $Package = '', [int] $TimeoutSeconds = 120) {
+    Remove-Item (Join-Path $save 'response.json') -ErrorAction SilentlyContinue
+    $response = Wait-Response (Write-Request $Type $Package) $TimeoutSeconds
+    if (-not $response) {
+        throw "No response to '$Type $Package' within $TimeoutSeconds s"
+    }
+
+    $response
 }
 
 function New-FakePackage([string] $FolderName) {

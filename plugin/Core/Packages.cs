@@ -1,3 +1,4 @@
+using System.Buffers;
 using System.Diagnostics;
 using System.IO.Compression;
 using System.Net;
@@ -13,6 +14,7 @@ sealed class Packages
     const int MoveAttempts = 20;
     static readonly TimeSpan MoveRetryDelay = TimeSpan.FromMilliseconds(100);
     static readonly TimeSpan CatalogLifetime = TimeSpan.FromMinutes(5);
+    static readonly SearchValues<char> InvalidNameChars = SearchValues.Create(Path.GetInvalidFileNameChars());
 
     // Northstar itself and a mod manager break the install when they land in the packages folder
     static readonly string[] BlockedPackages = ["northstar-Northstar", "northstar-NorthstarReleaseCandidate", "ebkr-r2modman"];
@@ -120,6 +122,7 @@ sealed class Packages
     /// </summary>
     /// <param name="requested">The package name as Owner-Name.</param>
     /// <returns>The answer's status and message.</returns>
+    /// <remarks>A folder that can't be deleted, even with its plugin DLLs moved to the trash, goes on the pending list and still counts as removed.</remarks>
     public (string Status, string Message) Uninstall(string requested)
     {
         var folders = InstalledFolders(requested);
@@ -135,6 +138,7 @@ sealed class Packages
     /// Lists the package folders in the profile's packages folder.
     /// </summary>
     /// <returns>The installed packages sorted by name, or an empty list when the folder can't be read.</returns>
+    /// <remarks>Leaves out folders on the pending list, because they go at the next start.</remarks>
     public List<InstalledPackage> InstalledPackages()
     {
         try
@@ -144,8 +148,11 @@ sealed class Packages
                 return [];
             }
 
+            var pending = PendingFolders();
             return Directory.EnumerateDirectories(paths.Packages)
-                .Select(folder => ParseFolderName(Path.GetFileName(folder)))
+                .Select(Path.GetFileName)
+                .Where(name => !pending.Contains(name!))
+                .Select(name => ParseFolderName(name!))
                 .OfType<InstalledPackage>()
                 .OrderBy(installed => installed.Package, StringComparer.OrdinalIgnoreCase)
                 .ToList();
@@ -160,9 +167,46 @@ sealed class Packages
     /// <summary>
     /// Removes the package folders a former session couldn't delete.
     /// </summary>
-    /// <remarks>Does nothing yet, because no folder is put on the pending list so far.</remarks>
+    /// <remarks>Meant to run before Northstar loads mods, while nothing holds their files. Folders that still can't be removed stay on the list. Never throws.</remarks>
     public void RemovePending()
     {
+        try
+        {
+            if (!File.Exists(paths.Pending))
+            {
+                return;
+            }
+
+            List<string> left = [];
+            foreach (var folder in PendingFolders())
+            {
+                var path = Path.Combine(paths.Packages, folder);
+                if (!Directory.Exists(path))
+                {
+                    continue;
+                }
+
+                var error = TryDeleteFolder(path);
+                if (error is not null)
+                {
+                    log(LogLevel.Warning, $"Pending removal of {folder} failed: {error}");
+                    left.Add(folder);
+                }
+            }
+
+            if (left.Count == 0)
+            {
+                File.Delete(paths.Pending);
+            }
+            else
+            {
+                File.WriteAllLines(paths.Pending, left);
+            }
+        }
+        catch (Exception exception)
+        {
+            log(LogLevel.Warning, $"Pending removals failed: {Describe(exception)}");
+        }
     }
 
     async Task<(string Status, string Message)> InstallWithDependenciesAsync(ThunderstorePackage package, Dictionary<string, ThunderstorePackage> catalog, CancellationToken cancellationToken)
@@ -376,13 +420,26 @@ sealed class Packages
     (string Status, string Message) RemoveFolders(List<string> folders)
     {
         List<string> removed = [];
+        List<string> pending = [];
         List<string> failed = [];
         foreach (var folder in folders)
         {
-            var error = TryDeleteFolder(Path.Combine(paths.Packages, folder));
+            var path = Path.Combine(paths.Packages, folder);
+            var error = TryDeleteFolder(path);
+            if (error is not null)
+            {
+                // Windows renames a loaded plugin DLL but won't delete it, so the folder may go once its DLLs are out
+                MovePluginsToTrash(path);
+                error = TryDeleteFolder(path);
+            }
+
             if (error is null)
             {
                 removed.Add(folder);
+            }
+            else if (TryAddPending(folder))
+            {
+                pending.Add(folder);
             }
             else
             {
@@ -396,14 +453,81 @@ sealed class Packages
             sentences.Add($"Removed {string.Join(", ", removed)}.");
         }
 
+        sentences.AddRange(pending.Select(folder => $"{folder} is removed at the next game start."));
         sentences.AddRange(failed);
         if (failed.Count > 0)
         {
             return ("failed", string.Join(" ", sentences));
         }
 
-        sentences.Add("Reload mods to apply.");
+        // Northstar loads a pending folder again on a mod reload, only a restart removes it before mods load
+        sentences.Add(pending.Count == 0 ? "Reload mods to apply." : "Restart the game to apply.");
         return ("ok", string.Join(" ", sentences));
+    }
+
+    void MovePluginsToTrash(string folder)
+    {
+        var plugins = Path.Combine(folder, "plugins");
+        if (!Directory.Exists(plugins))
+        {
+            return;
+        }
+
+        try
+        {
+            var dlls = Directory.GetFiles(plugins, "*.dll", SearchOption.AllDirectories);
+            if (dlls.Length > 0)
+            {
+                Directory.CreateDirectory(paths.Trash);
+            }
+
+            foreach (var dll in dlls)
+            {
+                var target = Path.Combine(paths.Trash, $"{Guid.NewGuid():N}.dll.old");
+                File.Move(dll, target);
+                if (debug)
+                {
+                    log(LogLevel.Info, $"Moved {dll} to {target}");
+                }
+            }
+        }
+        catch (Exception exception)
+        {
+            log(LogLevel.Warning, $"Could not move the plugins of {folder} to the trash: {Describe(exception)}");
+        }
+    }
+
+    bool TryAddPending(string folder)
+    {
+        try
+        {
+            File.AppendAllLines(paths.Pending, [folder]);
+            if (debug)
+            {
+                log(LogLevel.Info, $"Added {folder} to the pending removals");
+            }
+
+            return true;
+        }
+        catch (Exception exception)
+        {
+            log(LogLevel.Warning, $"Could not add {folder} to the pending removals: {Describe(exception)}");
+            return false;
+        }
+    }
+
+    // Only plain folder names count, so an edited list can't send a path outside packages to the delete strategy
+    HashSet<string> PendingFolders()
+    {
+        if (!File.Exists(paths.Pending))
+        {
+            return [];
+        }
+
+        return File.ReadAllLines(paths.Pending)
+            .Select(line => line.Trim())
+            .Where(line => ParseFolderName(line) is not null && !line.AsSpan().ContainsAny(InvalidNameChars))
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
     }
 
     // Returns null once the folder is gone, else the reason it stays
