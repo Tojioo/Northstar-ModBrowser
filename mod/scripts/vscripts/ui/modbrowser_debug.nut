@@ -3,6 +3,25 @@ global function ModBrowser_DebugInit
 void function ModBrowser_DebugInit()
 {
 	thread DebugCatalogLater()
+	thread DebugReceiverLater()
+}
+
+void function DebugReceiverLater()
+{
+	wait 5
+
+	printt( "[ModBrowser] asking receiver for status..." )
+	ModBrowser_SendRequest( "status", "", 2, PrintDebugResponse )
+	while ( ModBrowser_IsRequestRunning() )
+		wait 0.5
+
+	printt( "[ModBrowser] asking receiver to install northstar-Northstar, expecting a rejection..." )
+	ModBrowser_SendRequest( "install", "northstar-Northstar", 120, PrintDebugResponse )
+}
+
+void function PrintDebugResponse( ModBrowserResponse response )
+{
+	printt( format( "[ModBrowser] answered=%s status=%s installed=%i message=%s", response.answered ? "yes" : "no", response.status, response.installed.len(), response.message ) )
 }
 
 // Runs from a UI thread instead of a console command, which is how the menu will load the catalog

@@ -9,6 +9,10 @@
 			"RunOn": "UI"
 		},
 		{
+			"Path": "ui/modbrowser_receiver.nut",
+			"RunOn": "UI"
+		},
+		{
 			"Path": "ui/modbrowser_debug.nut",
 			"RunOn": "UI",
 			"UICallback": {
