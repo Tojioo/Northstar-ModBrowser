@@ -215,7 +215,7 @@ static unsafe class NorthstarPlugin
     // Northstar appends ns_startup_args.txt only to its hooked GetCommandLineA, which the .NET argument list never sees
     static bool DebugRequested() =>
         (Marshal.PtrToStringAnsi(GetCommandLineA()) ?? "")
-            .Split(' ', StringSplitOptions.RemoveEmptyEntries)
+            .Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries)
             .Contains("-modbrowser-debug", StringComparer.OrdinalIgnoreCase);
 
     [DllImport("kernel32.dll")]
