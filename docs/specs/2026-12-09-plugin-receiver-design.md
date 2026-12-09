@@ -63,9 +63,9 @@ The core is an instance class. Its host passes:
 
 | Input | Plugin | Test host |
 |---|---|---|
-| Profile folder | Folder of the game exe plus `-profile=` (default `R2Northstar`), through `Path.GetFullPath` | First argument |
+| Profile folder | Folder above the DLL's `plugins` folder: `<profile>\plugins\` or `<profile>\packages\<package>\plugins\`, exactly where Northstar loaded it from | First argument |
 | Log target `(level, message)` | Log queue | Console |
-| Debug flag | `-modbrowser-debug` on the game command line | `--debug` |
+| Debug flag | `-modbrowser-debug` in Northstar's hooked `GetCommandLineA`, which includes `ns_startup_args.txt` | `--debug` |
 | Delete strategy `(path)` | Recycle Bin through `SHFileOperationW` | `Directory.Delete(path, recursive: true)` |
 
 The core derives `packages`, `save_data\Tojioo.ModBrowser` and its work paths from the profile folder: `<profile>\Tojioo.ModBrowser.lock`, `.staging`, `.trash` and `.pending`. It never touches the console.
@@ -76,7 +76,7 @@ Kept from today, unchanged: request types (`status`, `install`, `update`, `unins
 
 ## Startup
 
-1. Open `<profile>\Tojioo.ModBrowser.lock` with `FileMode.OpenOrCreate`, `FileAccess.ReadWrite`, `FileShare.Read` and keep it open. An `IOException` means another instance holds it. That instance logs `ModBrowser receiver: profile already in use`, touches no file and stops.
+1. Open `<profile>\Tojioo.ModBrowser.lock` with `FileMode.OpenOrCreate`, `FileAccess.ReadWrite`, `FileShare.Read` and keep it open. An `IOException` other than `DirectoryNotFoundException` means another instance holds it. A missing profile folder is no lock conflict and fails the start. That instance logs `ModBrowser receiver: profile already in use`, touches no file and stops.
 2. Clean start, best effort: permanently delete `request.json`, `request.processing`, `response.json`, the temp response, `.staging` and `.trash`. Each item has its own try, missing folders are skipped, failures are logged.
 3. Pending removals: each folder in `.pending` goes through the delete strategy. Removed ones leave the list.
 4. Log `ModBrowser receiver <version> ready, profile <path>`, with ` (debug)` appended when debug is on.
@@ -96,7 +96,7 @@ In game, steps 1 to 4 run synchronously in `Init`, which Northstar calls before 
 ## Error handling
 
 1. Every claimed request gets an answer. Each package step in an install catches every exception, `OperationCanceledException` included, and returns it as that package's error, so the dependency loop still builds `<package>: <error> Installed before the failure: <list>.` A catch-all per request is the backstop and answers `failed` with the message. The installed list comes from a helper that returns an empty list on failure.
-2. Install and update get one deadline of 110 s per request. One `CancellationTokenSource` per request feeds the catalog fetch, every download and the extraction (`ZipFile.ExtractToDirectoryAsync`), and is checked before each move into `packages`. `HttpClient.Timeout` is infinite, so the deadline is the only limit. Running out answers `failed` with "timed out".
+2. Install and update get one deadline of 110 s per request. One `CancellationTokenSource` per request feeds the catalog fetch, every download and the extraction (`ZipFile.ExtractToDirectoryAsync`), and is checked before each move into `packages`. `HttpClient.Timeout` is infinite, so the deadline is the only limit. Running out answers `failed`, with "<package>: Timed out." inside the dependency message, or "Timed out loading the package list." when the catalog fetch ran out.
 3. Installs are all-or-nothing per package.
    - As the last validation step, before any download, every target folder in the install order is checked with `Directory.Exists`. An existing one rejects the request with "<folder> already exists in packages." This also covers names that differ only in case on NTFS.
    - The download streams (`ResponseHeadersRead`) into `<profile>\Tojioo.ModBrowser.staging\<guid>.zip` and is extracted into `<guid>\`, which must contain `manifest.json` and `mods`.
@@ -107,10 +107,10 @@ In game, steps 1 to 4 run synchronously in `Init`, which Northstar calls before 
 5. Update and uninstall try every old folder and report all that failed. Per folder:
    - Call the delete strategy.
    - If that fails, move every `*.dll` below the folder's `plugins` to `<profile>\Tojioo.ModBrowser.trash\<guid>.dll.old` (Windows allows renaming a loaded DLL) and call the delete strategy again.
-   - If that fails too, add the folder to `.pending` and leave it out of `installed[]`. The answer stays `ok` and says "<folder> is removed at the next game start." For update it names the new version as installed.
+   - If that fails too, add the folder to `.pending` and leave it out of `installed[]`. The answer stays `ok` and says "<folder> is removed at the next game start." For update it names the new version as installed. Such an answer ends with "Restart the game to apply." instead of "Reload mods to apply.", because a mod reload would load the leftover folder again.
 6. Native stubs. `RunFrame`, `OnSqvmCreated`, `OnSqvmDestroying` and `OnLibraryLoaded` point to a `ret` stub, `Unload` to `xor eax, eax; ret`. Both live in memory from `VirtualAlloc`, switched to `PAGE_EXECUTE_READ`. The game's main thread then never enters the .NET runtime every frame and never waits for its garbage collector. `Finalize` stays managed. It runs once and releases the log thread.
 7. HTTP. One `HttpClient` per core with gzip and Brotli decompression and the User-Agent `Tojioo.ModBrowser/<version>`. The parsed catalog is cached for 5 minutes.
-8. Every `[UnmanagedCallersOnly]` method catches everything. The loop catches everything per tick. The log thread catches everything per line. An exception escaping any of them would end the game.
+8. Every `[UnmanagedCallersOnly]` method with code that can throw catches everything. The loop catches everything per tick. The log thread catches everything per line. An exception escaping any of them would end the game.
 9. Logging never blocks. `Log` adds to a bounded queue of 256 lines and drops new lines when full. Its own thread waits for `Finalize`, then writes the lines through `NSSys001`.
 
 ## UI
@@ -162,11 +162,12 @@ On with `-modbrowser-debug` in game or `--debug` in the test host. The ready lin
   - Update or uninstall of a package with a loaded plugin DLL: the DLL lands in `.trash`, the folder in the Recycle Bin or in `.pending`, and the next start empties both.
   - "Mods neu laden", console selection during a request.
   - `unload_plugins` logs "can't be unloaded".
+  - `-modbrowser-debug` in `ns_startup_args.txt` turns debug on.
   - Clean quit, a non-default `-profile=`.
 
 ## Dev workflow
 
-- Requires .NET SDK 10.0.405 or newer.
+- Requires .NET SDK 10.0.405 or newer, pinned in `global.json` with `rollForward: latestFeature`.
 - `tools/Deploy-Plugin.ps1 [-GameFolder <path>]`. The default comes from Steam: the registry, `libraryfolders.vdf` and the app manifest, as the old receiver did.
   - Refuses while `NorthstarLauncher` or `Titanfall2` runs.
   - Puts the Visual Studio Installer folder on PATH (for `vswhere.exe`).
