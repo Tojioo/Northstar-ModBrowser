@@ -9,43 +9,67 @@ permissions:
   contents: write
 
 jobs:
-  tests:
+  test:
+    name: Test
     uses: ./.github/workflows/tests.yml
 
-  release:
-    needs: tests
+  build:
+    name: Build
+    needs: test
     runs-on: windows-latest
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      exists: ${{ steps.version.outputs.exists }}
     env:
       GH_TOKEN: ${{ github.token }}
     steps:
       - uses: actions/checkout@v4
-
-      - name: Set up .NET
-        uses: actions/setup-dotnet@v4
-        with:
-          global-json-file: global.json
 
       - name: Check for an existing release
         id: version
         shell: pwsh
         run: |
           $version = (Get-Content mods/Tojioo.ModBrowser/mod.json -Raw | ConvertFrom-Json).Version
-          gh release view "v$version" *> $null
+          gh release view "v$version" --repo $env:GITHUB_REPOSITORY *> $null
           $exists = $LASTEXITCODE -eq 0
           "version=$version" >> $env:GITHUB_OUTPUT
           "exists=$($exists.ToString().ToLower())" >> $env:GITHUB_OUTPUT
-          if ($exists) { Write-Host "Release v$version already exists, nothing to do." }
+          if ($exists) { Write-Host "Release v$version already exists, nothing to build." }
           exit 0
+
+      - name: Set up .NET
+        if: steps.version.outputs.exists == 'false'
+        uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
 
       - name: Build package
         if: steps.version.outputs.exists == 'false'
         shell: pwsh
         run: ./tools/Build-Package.ps1
 
-      - name: Create draft release
+      - name: Upload package
         if: steps.version.outputs.exists == 'false'
-        shell: pwsh
+        uses: actions/upload-artifact@v4
+        with:
+          name: package
+          path: artifacts/Tojioo-ModBrowser-${{ steps.version.outputs.version }}.zip
+          if-no-files-found: error
+
+  publish:
+    name: Publish
+    needs: build
+    if: needs.build.outputs.exists == 'false'
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Download package
+        uses: actions/download-artifact@v4
+        with:
+          name: package
+
+      - name: Create draft release
         run: |
-          $version = '${{ steps.version.outputs.version }}'
-          gh release create "v$version" "artifacts/Tojioo-ModBrowser-$version.zip" --draft --title "ModBrowser $version" --generate-notes --target $env:GITHUB_SHA
-          if ($LASTEXITCODE -ne 0) { exit 1 }
+          version='${{ needs.build.outputs.version }}'
+          gh release create "v$version" "Tojioo-ModBrowser-$version.zip" --repo "$GITHUB_REPOSITORY" --draft --title "ModBrowser $version" --generate-notes --target "$GITHUB_SHA"
