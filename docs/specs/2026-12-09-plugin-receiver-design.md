@@ -20,6 +20,7 @@ Out (release spec, later):
 - Guarding ModBrowser against uninstalling itself.
 - Thunderstore rules for packages with DLLs, DLL size, whether the PDB ships.
 - Installs that need more than the deadline: idle timeout or progress answers.
+- Release tests in game: plugin missing, loaded plugin DLL, next start, non-default profile.
 
 ## Decisions
 
