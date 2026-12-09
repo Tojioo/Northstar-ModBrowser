@@ -99,6 +99,26 @@ Assert-Equal @(Get-ChildItem $trash -Filter '*.dll.old' -ErrorAction SilentlyCon
 
 $script:receiver.Kill($true)
 $script:receiver.WaitForExit()
+$heldFolder = Join-Path $packages 'Tojioo-HeldMod-1.0.0'
+$held = [IO.File]::Open((Join-Path $heldFolder 'manifest.json'), 'Open', 'Read', 'None')
+try {
+    $script:receiver = Start-ReceiverHost (Join-Path $game 'restart-held.out')
+    Assert-Equal (Test-Path $heldFolder) $true 'folder still held at start stays'
+    Assert-Equal (@(Get-Content $pendingFile -ErrorAction SilentlyContinue) -contains 'Tojioo-HeldMod-1.0.0') $false 'unremovable folder leaves the pending list'
+    $response = Send-Request 'status'
+    Assert-Equal @($response.installed | Where-Object package -eq 'Tojioo-HeldMod').Count 1 'unremovable folder is installed again'
+    Assert-Equal ((Get-Content (Join-Path $game 'restart-held.out') -Raw) -match 'Could not remove Tojioo-HeldMod-1\.0\.0 at start, it stays installed: ') $true 'start warns about the unremovable folder'
+
+    # Uninstalling again while the file is held puts the folder back on the pending list for the restart check below
+    $response = Send-Request 'uninstall' 'Tojioo-HeldMod' -TimeoutSeconds 10
+    Assert-Equal (@(Get-Content $pendingFile -ErrorAction SilentlyContinue) -contains 'Tojioo-HeldMod-1.0.0') $true 'held folder is pending again'
+}
+finally {
+    $held.Dispose()
+}
+
+$script:receiver.Kill($true)
+$script:receiver.WaitForExit()
 $script:receiver = Start-ReceiverHost (Join-Path $game 'restart.out')
 Assert-Equal (Test-Path (Join-Path $packages 'Tojioo-HeldMod-1.0.0')) $false 'pending folder is gone after the restart'
 Assert-Equal @(Get-Content $pendingFile -ErrorAction SilentlyContinue).Count 0 'pending list is empty after the restart'

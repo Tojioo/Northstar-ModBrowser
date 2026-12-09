@@ -10,6 +10,8 @@ if (Get-Process -Name ReceiverHost -ErrorAction SilentlyContinue) {
     exit 1
 }
 
+# A comma list passed through pwsh -File arrives as one string
+$Only = @($Only | ForEach-Object { $_ -split ',' } | ForEach-Object Trim | Where-Object { $_ })
 $cases = @(Get-ChildItem (Join-Path $PSScriptRoot 'Cases') -Filter '*.ps1' | Sort-Object Name)
 $unknown = @($Only | Where-Object { $_ -notin $cases.BaseName })
 if ($unknown.Count -gt 0) {

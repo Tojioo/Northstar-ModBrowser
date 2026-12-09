@@ -167,7 +167,7 @@ sealed class Packages
     /// <summary>
     /// Removes the package folders a former session couldn't delete.
     /// </summary>
-    /// <remarks>Meant to run before Northstar loads mods, while nothing holds their files. Folders that still can't be removed stay on the list. Never throws.</remarks>
+    /// <remarks>Meant to run before Northstar loads mods, while nothing holds their files. A folder that still can't be removed leaves the list too and counts as installed again. Never throws.</remarks>
     public void RemovePending()
     {
         try
@@ -177,8 +177,9 @@ sealed class Packages
                 return;
             }
 
-            List<string> left = [];
-            foreach (var folder in PendingFolders())
+            var folders = PendingFolders();
+            File.Delete(paths.Pending);
+            foreach (var folder in folders)
             {
                 var path = Path.Combine(paths.Packages, folder);
                 if (!Directory.Exists(path))
@@ -189,18 +190,8 @@ sealed class Packages
                 var error = TryDeleteFolder(path);
                 if (error is not null)
                 {
-                    log(LogLevel.Warning, $"Pending removal of {folder} failed: {error}");
-                    left.Add(folder);
+                    log(LogLevel.Warning, $"Could not remove {folder} at start, it stays installed: {error}");
                 }
-            }
-
-            if (left.Count == 0)
-            {
-                File.Delete(paths.Pending);
-            }
-            else
-            {
-                File.WriteAllLines(paths.Pending, left);
             }
         }
         catch (Exception exception)

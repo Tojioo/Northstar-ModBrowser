@@ -114,9 +114,9 @@ static unsafe class NorthstarPlugin
         _ => 0,
     };
 
-    // 2 = client only, the receiver has nothing to do on a dedicated server
+    // 3 = client and dedicated, because Northstar unloads a client-only plugin on a dedicated server with FreeLibrary after CreateInterface already started the Native AOT runtime
     [UnmanagedCallersOnly]
-    static long GetField(nint self, int id) => id == 0 ? 2 : 0;
+    static long GetField(nint self, int id) => id == 0 ? 3 : 0;
 
     [UnmanagedCallersOnly]
     static void Init(nint self, nint northstarModule, nint initData, byte reloaded)
@@ -132,12 +132,40 @@ static unsafe class NorthstarPlugin
 
             LogQueue.Start(WriteLog);
 
-            debug = DebugRequested();
+            if (HasFlag("-dedicated"))
+            {
+                LogQueue.Add(LogLevel.Info, "ModBrowser receiver not started on a dedicated server");
+                return;
+            }
+
+            debug = HasFlag("-modbrowser-debug");
             var started = new Receiver(ProfileFolder(), LogQueue.Add, debug, RecycleBin.Remove);
             receiver = started;
 
-            // Runs before Northstar loads mods, so pending removals meet no open files
-            if (started.Start())
+            // The Windows shell must not run on the game's main thread before the game has set up COM
+            var ready = false;
+            Exception? failure = null;
+            var startup = new Thread(() =>
+            {
+                try
+                {
+                    // Runs before Northstar loads mods, so pending removals meet no open files
+                    ready = started.Start();
+                }
+                catch (Exception exception)
+                {
+                    failure = exception;
+                }
+            }) { Name = "ModBrowser startup" };
+            startup.Start();
+            startup.Join();
+
+            if (failure is not null)
+            {
+                throw failure;
+            }
+
+            if (ready)
             {
                 _ = Task.Run(() => started.RunAsync(CancellationToken.None));
             }
@@ -213,10 +241,10 @@ static unsafe class NorthstarPlugin
     }
 
     // Northstar appends ns_startup_args.txt only to its hooked GetCommandLineA, which the .NET argument list never sees
-    static bool DebugRequested() =>
+    static bool HasFlag(string flag) =>
         (Marshal.PtrToStringAnsi(GetCommandLineA()) ?? "")
             .Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries)
-            .Contains("-modbrowser-debug", StringComparer.OrdinalIgnoreCase);
+            .Contains(flag, StringComparer.OrdinalIgnoreCase);
 
     [DllImport("kernel32.dll")]
     static extern bool GetModuleHandleExW(uint flags, nint address, out nint module);
