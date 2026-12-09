@@ -1,7 +1,7 @@
 {
 	"Name": "Tojioo.ModBrowser",
 	"Description": "Browse and install Thunderstore mods from the Mods menu.",
-	"Version": "0.2.0",
+	"Version": "0.3.0",
 	"LoadPriority": 2,
 	"ConVars": [
 		{

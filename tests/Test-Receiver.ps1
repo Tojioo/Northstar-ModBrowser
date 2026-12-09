@@ -1,12 +1,12 @@
 #Requires -Version 7
-# Runs the receiver against a temporary game folder and checks its answers. Needs network access to Thunderstore.
+# Runs the receiver host against a temporary profile and checks its answers. Needs network access to Thunderstore.
 # -Only takes case file names without extension, e.g. -Only 1-Status, 2-Install.
 param([string[]] $Only = @())
 $ErrorActionPreference = 'Stop'
 
-# dotnet run builds each file into one shared folder, so a running receiver blocks the test's build
-if (Get-Process -Name Receiver -ErrorAction SilentlyContinue) {
-    Write-Host 'A receiver is running. Stop it with Ctrl+C before running the tests.' -ForegroundColor Yellow
+# dotnet run builds each file into one shared folder, so a running host blocks the test's build
+if (Get-Process -Name ReceiverHost -ErrorAction SilentlyContinue) {
+    Write-Host 'A receiver host is running. Stop it with Ctrl+C before running the tests.' -ForegroundColor Yellow
     exit 1
 }
 
@@ -23,13 +23,14 @@ if ($Only) {
 
 $repo = Split-Path $PSScriptRoot -Parent
 $game = Join-Path ([IO.Path]::GetTempPath()) ('modbrowser-test-' + [guid]::NewGuid().ToString('N').Substring(0, 8))
-$packages = Join-Path $game 'R2Northstar\packages'
-$save = Join-Path $game 'R2Northstar\save_data\Tojioo.ModBrowser'
-New-Item -ItemType Directory -Force $packages, $save | Out-Null
-New-Item -ItemType File (Join-Path $game 'NorthstarLauncher.exe') | Out-Null
+$profile = Join-Path $game 'R2Northstar'
+$packages = Join-Path $profile 'packages'
+$save = Join-Path $profile 'save_data\Tojioo.ModBrowser'
+New-Item -ItemType Directory -Force $packages | Out-Null
 
 $script:failures = 0
 $script:requestCount = 0
+$script:receiver = $null
 
 function Assert-Equal($Actual, $Expected, [string] $What) {
     if ($Actual -eq $Expected) {
@@ -74,17 +75,54 @@ function Get-PackageFolders([string] $Package) {
     , @(Get-ChildItem $packages -Directory -Filter "$Package-*" | ForEach-Object Name)
 }
 
-$receiverStart = @{
+$hostStart = @{
     FilePath = 'dotnet'
-    ArgumentList = @('run', "`"$repo\receiver\Receiver.cs`"", '--', "`"$game`"", '--permanent-delete')
+    ArgumentList = @('run', "`"$repo\plugin\ReceiverHost.cs`"", '--', "`"$profile`"")
     PassThru = $true
     WindowStyle = 'Hidden'
-    RedirectStandardOutput = (Join-Path $game 'receiver.out.txt')
-    RedirectStandardError = (Join-Path $game 'receiver.err.txt')
 }
-$receiver = Start-Process @receiverStart
+
+function Wait-HostLine($Process, [string] $OutFile, [string] $Pattern, [int] $TimeoutSeconds = 120) {
+    $deadline = (Get-Date).AddSeconds($TimeoutSeconds)
+    while ($true) {
+        # Checked before reading, so a line the host printed right before it exited still counts
+        $exited = $Process.HasExited
+        if ((Get-Content $OutFile -Raw -ErrorAction SilentlyContinue) -match $Pattern) {
+            return
+        }
+
+        if ($exited -or (Get-Date) -gt $deadline) {
+            $output = Get-Content $OutFile -Raw -ErrorAction SilentlyContinue
+            $errors = Get-Content ([IO.Path]::ChangeExtension($OutFile, '.err')) -Raw -ErrorAction SilentlyContinue
+            throw "No host line matching '$Pattern' ($($exited ? 'host exited' : "$TimeoutSeconds s passed")). Output: $output Errors: $errors"
+        }
+
+        Start-Sleep -Milliseconds 250
+    }
+}
+
+function Start-ReceiverHost([string] $OutFile) {
+    $process = Start-Process @hostStart -RedirectStandardOutput $OutFile -RedirectStandardError ([IO.Path]::ChangeExtension($OutFile, '.err'))
+    try {
+        Wait-HostLine $process $OutFile 'ModBrowser receiver \S+ ready, profile'
+    }
+    catch {
+        if (-not $process.HasExited) {
+            $process.Kill($true)
+        }
+
+        throw
+    }
+
+    $process
+}
 
 try {
+    $script:receiver = Start-ReceiverHost (Join-Path $game 'host.out')
+
+    # Created after the ready line, so the host always starts on a profile without a save folder
+    New-Item -ItemType Directory -Force $save | Out-Null
+
     # Cases run in name order and share the same profile, later cases rely on earlier ones
     foreach ($case in $cases) {
         Write-Host "--- $($case.BaseName)"
@@ -92,8 +130,11 @@ try {
     }
 }
 finally {
-    $receiver.Kill($true)
-    $receiver.WaitForExit()
+    if ($script:receiver -and -not $script:receiver.HasExited) {
+        $script:receiver.Kill($true)
+        $script:receiver.WaitForExit()
+    }
+
     Remove-Item $game -Recurse -Force
 }
 
