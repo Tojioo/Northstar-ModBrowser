@@ -1,0 +1,51 @@
+name: Release
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  tests:
+    uses: ./.github/workflows/tests.yml
+
+  release:
+    needs: tests
+    runs-on: windows-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+
+      - name: Check for an existing release
+        id: version
+        shell: pwsh
+        run: |
+          $version = (Get-Content mods/Tojioo.ModBrowser/mod.json -Raw | ConvertFrom-Json).Version
+          gh release view "v$version" *> $null
+          $exists = $LASTEXITCODE -eq 0
+          "version=$version" >> $env:GITHUB_OUTPUT
+          "exists=$($exists.ToString().ToLower())" >> $env:GITHUB_OUTPUT
+          if ($exists) { Write-Host "Release v$version already exists, nothing to do." }
+          exit 0
+
+      - name: Build package
+        if: steps.version.outputs.exists == 'false'
+        shell: pwsh
+        run: ./tools/Build-Package.ps1
+
+      - name: Create draft release
+        if: steps.version.outputs.exists == 'false'
+        shell: pwsh
+        run: |
+          $version = '${{ steps.version.outputs.version }}'
+          gh release create "v$version" "artifacts/Tojioo-ModBrowser-$version.zip" --draft --title "ModBrowser $version" --generate-notes --target $env:GITHUB_SHA
+          if ($LASTEXITCODE -ne 0) { exit 1 }
