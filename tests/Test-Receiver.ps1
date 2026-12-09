@@ -2,6 +2,12 @@
 # Runs the receiver against a temporary game folder and checks its answers. Needs network access to Thunderstore.
 $ErrorActionPreference = 'Stop'
 
+# dotnet run builds each file into one shared folder, so a running receiver blocks the test's build
+if (Get-Process -Name Receiver -ErrorAction SilentlyContinue) {
+    Write-Host 'A receiver is running. Stop it with Ctrl+C before running the tests.' -ForegroundColor Yellow
+    exit 1
+}
+
 $repo = Split-Path $PSScriptRoot -Parent
 $game = Join-Path ([IO.Path]::GetTempPath()) ('modbrowser-test-' + [guid]::NewGuid().ToString('N').Substring(0, 8))
 $packages = Join-Path $game 'R2Northstar\packages'
