@@ -3,47 +3,21 @@
 # Without -GameFolder it finds the Titanfall 2 folder through Steam.
 param([string] $GameFolder = '')
 $ErrorActionPreference = 'Stop'
-
-function Find-SteamGameFolder {
-    $steam = (Get-ItemProperty 'HKCU:\Software\Valve\Steam' -ErrorAction SilentlyContinue).SteamPath
-    if (-not $steam) {
-        return $null
-    }
-
-    $libraryFile = Join-Path $steam 'steamapps\libraryfolders.vdf'
-    if (-not (Test-Path $libraryFile)) {
-        return $null
-    }
-
-    # Steam lists every library folder, the game sits in the one holding its app manifest
-    foreach ($library in [regex]::Matches((Get-Content $libraryFile -Raw), '"path"\s+"([^"]+)"')) {
-        $libraryPath = $library.Groups[1].Value.Replace('\\', '\')
-        $manifest = Join-Path $libraryPath 'steamapps\appmanifest_1237970.acf'
-        if (Test-Path $manifest) {
-            $installDir = [regex]::Match((Get-Content $manifest -Raw), '"installdir"\s+"([^"]+)"').Groups[1].Value
-            return Join-Path $libraryPath "steamapps\common\$installDir"
-        }
-    }
-
-    $null
-}
+. (Join-Path $PSScriptRoot 'GameFolder.ps1')
 
 # Windows won't overwrite a plugin DLL the game has loaded, and a new one only loads at the next start anyway
-if (Get-Process -Name NorthstarLauncher, Titanfall2 -ErrorAction SilentlyContinue) {
+if (Test-GameRunning) {
     Write-Host 'The game is running. Quit it before deploying the plugin.' -ForegroundColor Yellow
     exit 1
 }
 
+$GameFolder = Get-GameFolder $GameFolder
 if (-not $GameFolder) {
-    $GameFolder = Find-SteamGameFolder
-    if (-not $GameFolder) {
-        Write-Host 'Titanfall 2 not found through Steam. Pass the game folder with -GameFolder.' -ForegroundColor Yellow
-        exit 1
-    }
+    exit 1
 }
 
 $plugins = Join-Path $GameFolder 'R2Northstar\plugins'
-if (-not (Test-Path $plugins -PathType Container)) {
+if (-not (Test-Path -LiteralPath $plugins -PathType Container)) {
     Write-Host "No Northstar plugins folder at $plugins. Pass the Titanfall 2 folder with -GameFolder." -ForegroundColor Yellow
     exit 1
 }
@@ -63,5 +37,5 @@ if ($LASTEXITCODE -ne 0) {
     exit 1
 }
 
-Copy-Item (Join-Path $output 'ModBrowserPlugin.dll'), (Join-Path $output 'ModBrowserPlugin.pdb') $plugins
+Copy-Item -LiteralPath (Join-Path $output 'ModBrowserPlugin.dll'), (Join-Path $output 'ModBrowserPlugin.pdb') -Destination $plugins
 Write-Host "Copied ModBrowserPlugin.dll and ModBrowserPlugin.pdb to $plugins"

@@ -149,7 +149,19 @@ finally {
         $script:receiver.WaitForExit()
     }
 
-    Remove-Item $game -Recurse -Force
+    # The killed host's own process can hold the lock file for a moment after dotnet run has exited
+    for ($attempt = 1; $attempt -le 20 -and (Test-Path -LiteralPath $game); $attempt++) {
+        try {
+            Remove-Item -LiteralPath $game -Recurse -Force -ErrorAction Stop
+        }
+        catch {
+            Start-Sleep -Milliseconds 500
+        }
+    }
+
+    if (Test-Path -LiteralPath $game) {
+        Write-Host "Could not remove $game, delete it by hand." -ForegroundColor Yellow
+    }
 }
 
 Write-Host ($script:failures -eq 0 ? 'All checks passed.' : "$script:failures check(s) failed.")

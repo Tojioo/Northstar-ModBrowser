@@ -1,0 +1,29 @@
+name: Tests
+
+on:
+  pull_request:
+    branches: [main, dev]
+  workflow_call:
+  workflow_dispatch:
+
+jobs:
+  test:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+
+      - name: Run receiver tests
+        shell: pwsh
+        run: ./tests/Test-Receiver.ps1
+
+      - name: Build plugin
+        shell: pwsh
+        run: |
+          $env:PATH += ";${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer"
+          dotnet publish plugin/ModBrowserPlugin.cs -c Release -o artifacts/plugin
+          if ($LASTEXITCODE -ne 0) { exit 1 }
