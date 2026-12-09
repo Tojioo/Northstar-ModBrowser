@@ -1,0 +1,64 @@
+# ModBrowser Backlog
+
+IDs count up in order of creation and never change. Work follows the **work order** (subdomains, top to bottom); `#` is the position inside a subdomain.
+
+Type: **Story** (a normal item) · **Bug** (something broken) · **Feature** (larger work, split into stories when it is next; it depends on those stories).
+
+**Depends on** lists items that have to be done first; items from other backlogs by their ID (e.g. HUB-12).
+
+## Work order
+
+1. Browser › List
+2. Packages › Dependencies
+3. Packages › Installs
+4. Release › Thunderstore
+5. Menus › Mods menu
+
+## Browser
+
+### List
+
+| #  | ID    | Type    | Item | Notes | Depends on |
+|----|-------|---------|------|-------|------------|
+| 1  | MB-04 | Story   | Smooth mouse wheel scrolling | The list jumps 5 entries per notch and feels jerky. |  |
+| 2  | MB-05 | Story   | "Installed" category | A category after "All" that shows only installed packages, with available updates first. |  |
+
+## Packages
+
+### Dependencies
+
+| #  | ID    | Type    | Item | Notes | Depends on |
+|----|-------|---------|------|-------|------------|
+| 1  | MB-06 | Story   | Dependency-only packages | Mark packages that were only installed as a dependency and offer to remove them with the package that pulled them in. Uninstalling a package leaves its dependencies behind today. |  |
+
+### Installs
+
+| #  | ID    | Type    | Item | Notes | Depends on |
+|----|-------|---------|------|-------|------------|
+| 1  | MB-07 | Story   | Restart hint for plugin packages | Northstar loads plugins only at start, so packages that ship `plugins\*.dll` should answer "Restart the game to apply." instead of "Reload mods to apply." |  |
+| 2  | MB-08 | Story   | Installs beyond the deadline | One request may take 110 s today, so large packages fail on slow connections (about 140 MB at 10 Mbit/s). Idle timeout or progress answers. |  |
+
+## Release
+
+### Thunderstore
+
+| #  | ID    | Type    | Item | Notes | Depends on |
+|----|-------|---------|------|-------|------------|
+| 1  | MB-09 | Story   | Release tests | In-game end-to-end checks: plugin missing, loaded plugin DLL, next start, non-default profile. |  |
+| 2  | MB-10 | Feature | Thunderstore release | Package with `manifest.json`, `icon.png`, `README.md` and a zip of `mods/`, the DLL and `LICENSE`. Guard against uninstalling itself, Thunderstore rules for DLLs, DLL size, PDB or not. Open points in the "Out" list of `docs/specs/2026-12-09-plugin-receiver-design.md`. | MB-09 |
+
+## Menus
+
+### Mods menu
+
+| #  | ID    | Type    | Item | Notes | Depends on |
+|----|-------|---------|------|-------|------------|
+| 1  | MB-11 | Feature | Merge the browser with the Mods menu | One menu for browsing, installing, updating, uninstalling and enabling or disabling mods, replacing the separate "Browse Thunderstore" menu. | MB-05 |
+
+## Done
+
+| ID    | Item | Resolution |
+|-------|------|------------|
+| MB-01 | Receiver proof of concept | Console commands in game and an external receiver installing through the Safe I/O file channel (2026-12-08). |
+| MB-02 | Browser UI | "Browse Thunderstore" menu with list, filters, sorting, details, install, update, uninstall and receiver status, version 0.2.0 (2026-12-09). |
+| MB-03 | Plugin receiver | Receiver as a Native AOT Northstar plugin on a shared core with test host, plugin states and version check in the UI, version 0.3.0. Spec `docs/specs/2026-12-09-plugin-receiver-design.md` (2026-12-09). |
