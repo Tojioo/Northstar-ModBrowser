@@ -29,6 +29,7 @@ struct
 	string selected = ""
 	table<string, string> installed
 	string lastMessage = ""
+	bool receiverOnline = false
 } file
 
 void function ModBrowser_AddMenu()
@@ -41,9 +42,15 @@ void function ModBrowser_AddModsFooter()
 	AddMenuFooterOption( GetMenu( "ModListMenu" ), BUTTON_Y, PrependControllerPrompts( BUTTON_Y, "Browse Thunderstore" ), "Browse Thunderstore", OpenModBrowser )
 }
 
+// Replacing instead of stacking runs the Mods menu's close handler, which frees its mouse wheel callbacks
 void function OpenModBrowser( var button )
 {
-	AdvanceMenu( GetMenu( "ModBrowserMenu" ) )
+	AdvanceMenu( GetMenu( "ModBrowserMenu" ), true )
+}
+
+void function OnModBrowserNavigateBack()
+{
+	AdvanceMenu( GetMenu( "ModListMenu" ), true )
 }
 
 void function InitModBrowserMenu()
@@ -64,6 +71,7 @@ void function InitModBrowserMenu()
 
 	AddMenuEventHandler( file.menu, eUIEvent.MENU_OPEN, OnModBrowserOpened )
 	AddMenuEventHandler( file.menu, eUIEvent.MENU_CLOSE, OnModBrowserClosed )
+	AddMenuEventHandler( file.menu, eUIEvent.MENU_NAVIGATE_BACK, OnModBrowserNavigateBack )
 
 	AddButtonEventHandler( Hud_GetChild( file.menu, "BtnModListUpArrow" ), UIE_CLICK, OnUpArrowSelected )
 	AddButtonEventHandler( Hud_GetChild( file.menu, "BtnModListDownArrow" ), UIE_CLICK, OnDownArrowSelected )
@@ -74,8 +82,11 @@ void function InitModBrowserMenu()
 	AddButtonEventHandler( Hud_GetChild( file.menu, "BtnFiltersClear" ), UIE_CLICK, OnFiltersClear )
 	AddButtonEventHandler( Hud_GetChild( file.menu, "BtnRetry" ), UIE_CLICK, OnRetryPressed )
 	AddButtonEventHandler( Hud_GetChild( file.menu, "BtnPackagePage" ), UIE_CLICK, OnPackagePagePressed )
+	AddButtonEventHandler( Hud_GetChild( file.menu, "BtnInstall" ), UIE_CLICK, OnInstallPressed )
+	AddButtonEventHandler( Hud_GetChild( file.menu, "BtnUninstall" ), UIE_CLICK, OnUninstallPressed )
 
 	AddMenuFooterOption( file.menu, BUTTON_B, "#B_BUTTON_BACK", "#BACK" )
+	AddMenuFooterOption( file.menu, BUTTON_X, PrependControllerPrompts( BUTTON_X, "#RELOAD_MODS" ), "#RELOAD_MODS", OnReloadPressed )
 
 	// Switch buttons show a stray RUI text otherwise
 	RuiSetString( Hud_GetRui( Hud_GetChild( file.menu, "SwtBtnCategory" ) ), "buttonText", "" )
@@ -87,6 +98,7 @@ void function OnModBrowserOpened()
 	RegisterButtonPressedCallback( MOUSE_WHEEL_UP, OnScrollUp )
 	RegisterButtonPressedCallback( MOUSE_WHEEL_DOWN, OnScrollDown )
 	LoadCatalog()
+	RequestStatus()
 }
 
 void function OnModBrowserClosed()
@@ -359,6 +371,7 @@ void function ShowDetails()
 		RuiSetString( rui, "messageText", "" )
 		Hud_SetVisible( bar, false )
 		Hud_SetVisible( page, false )
+		UpdateActionButtons()
 		return
 	}
 
@@ -375,6 +388,7 @@ void function ShowDetails()
 
 	Hud_SetVisible( page, true )
 	Hud_SetEnabled( page, true )
+	UpdateActionButtons()
 }
 
 string function FormatDetails( ModBrowserPackage package )
@@ -424,6 +438,110 @@ void function OnPackagePagePressed( var button )
 	ModBrowserPackage ornull selected = FindPackage( file.selected )
 	if ( selected != null )
 		LaunchExternalWebBrowser( expect ModBrowserPackage( selected ).pageUrl, WEBBROWSER_FLAG_FORCEEXTERNAL )
+}
+
+// RECEIVER
+
+void function RequestStatus()
+{
+	if ( ModBrowser_IsRequestRunning() )
+		return
+
+	Hud_SetText( Hud_GetChild( file.menu, "LabelReceiverStatus" ), "Checking the receiver..." )
+	ModBrowser_SendRequest( "status", "", 2, OnStatusResponse )
+}
+
+void function OnStatusResponse( ModBrowserResponse response )
+{
+	file.receiverOnline = response.answered
+	if ( response.answered )
+		file.installed = response.installed
+
+	UpdateReceiverStatus()
+	DisplayPanels()
+	ShowDetails()
+}
+
+void function UpdateReceiverStatus()
+{
+	string text = file.receiverOnline ? "Receiver connected." : "Receiver not running. Start it with: dotnet run receiver\\Receiver.cs (in the Tojioo.ModBrowser folder)"
+	Hud_SetText( Hud_GetChild( file.menu, "LabelReceiverStatus" ), text )
+}
+
+bool function CanAct()
+{
+	return file.receiverOnline && !ModBrowser_IsRequestRunning()
+}
+
+void function UpdateActionButtons()
+{
+	var install = Hud_GetChild( file.menu, "BtnInstall" )
+	var uninstall = Hud_GetChild( file.menu, "BtnUninstall" )
+
+	ModBrowserPackage ornull selected = FindPackage( file.selected )
+	if ( selected == null )
+	{
+		Hud_SetVisible( install, false )
+		Hud_SetVisible( uninstall, false )
+		return
+	}
+
+	int state = PackageState( expect ModBrowserPackage( selected ) )
+	bool canAct = CanAct()
+
+	Hud_SetText( install, state == ePackageState.UPDATE_AVAILABLE ? "Update" : "Install" )
+	Hud_SetVisible( install, state != ePackageState.INSTALLED )
+	Hud_SetEnabled( install, canAct )
+
+	Hud_SetVisible( uninstall, state != ePackageState.NOT_INSTALLED )
+	Hud_SetEnabled( uninstall, canAct )
+}
+
+void function OnInstallPressed( var button )
+{
+	ModBrowserPackage ornull selected = FindPackage( file.selected )
+	if ( selected == null || !CanAct() )
+		return
+
+	ModBrowserPackage package = expect ModBrowserPackage( selected )
+	bool update = PackageState( package ) == ePackageState.UPDATE_AVAILABLE
+	file.lastMessage = ( update ? "Updating " : "Installing " ) + package.fullName + "..."
+	ModBrowser_SendRequest( update ? "update" : "install", package.fullName, 120, OnActionResponse )
+	ShowDetails()
+}
+
+void function OnUninstallPressed( var button )
+{
+	ModBrowserPackage ornull selected = FindPackage( file.selected )
+	if ( selected == null || !CanAct() )
+		return
+
+	ModBrowserPackage package = expect ModBrowserPackage( selected )
+	file.lastMessage = "Removing " + package.fullName + "..."
+	ModBrowser_SendRequest( "uninstall", package.fullName, 10, OnActionResponse )
+	ShowDetails()
+}
+
+void function OnActionResponse( ModBrowserResponse response )
+{
+	file.lastMessage = response.message
+
+	if ( response.answered )
+	{
+		file.installed = response.installed
+		DisplayPanels()
+		ShowDetails()
+		return
+	}
+
+	// The action may still have finished, so the status answer decides what is installed
+	RequestStatus()
+	ShowDetails()
+}
+
+void function OnReloadPressed( var button )
+{
+	ReloadMods()
 }
 
 // SLIDER
