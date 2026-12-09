@@ -112,7 +112,7 @@ ModBrowserPackage ornull function ParsePackage( table entry )
 	if ( versions.len() == 0 )
 		return null
 
-	// The receiver refuses these, so the browser doesn't offer them
+	// The plugin refuses these, so the browser doesn't offer them
 	string fullName = expect string( entry[ "full_name" ] )
 	if ( fullName == "northstar-Northstar" || fullName == "northstar-NorthstarReleaseCandidate" || fullName == "ebkr-r2modman" )
 		return null

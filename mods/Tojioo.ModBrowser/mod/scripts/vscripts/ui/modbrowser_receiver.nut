@@ -7,6 +7,7 @@ global struct ModBrowserResponse
 	string status
 	string message
 	table<string, string> installed
+	string version
 }
 
 const string REQUEST_FILE = "request.json"
@@ -23,6 +24,7 @@ struct
 	string answerStatus = ""
 	string answerMessage = ""
 	table<string, string> answerInstalled
+	string answerVersion = ""
 } file
 
 bool function ModBrowser_SendRequest( string requestType, string package, int timeoutSeconds, void functionref( ModBrowserResponse ) onDone )
@@ -70,11 +72,12 @@ void function WaitForResponse( int timeoutSeconds, void functionref( ModBrowserR
 		response.status = file.answerStatus
 		response.message = file.answerMessage
 		response.installed = file.answerInstalled
+		response.version = file.answerVersion
 	}
 	else
 	{
 		response.status = "timeout"
-		response.message = "The receiver did not answer within " + timeoutSeconds + " s."
+		response.message = "No answer from the ModBrowser plugin after " + timeoutSeconds + " s."
 	}
 
 	onDone( response )
@@ -107,6 +110,9 @@ void function ReadResponse( string data )
 		file.answerStatus = expect string( parsed[ "status" ] )
 		file.answerMessage = expect string( parsed[ "message" ] )
 		file.answerInstalled = installed
+
+		// Receivers before 0.3.0 send no version, which the menu shows as a mismatch
+		file.answerVersion = ( "version" in parsed ) ? expect string( parsed[ "version" ] ) : "unknown"
 		file.matched = true
 	}
 	catch ( ex )

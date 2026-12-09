@@ -450,7 +450,7 @@ resource/ui/menus/modbrowser.menu
 // PACKAGE INFO
 ////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////////
 
-		LabelReceiverStatus
+		LabelPluginStatus
 		{
 			ControlName	Label
 			labelText	""
@@ -458,6 +458,7 @@ resource/ui/menus/modbrowser.menu
 			ypos		120
 			wide		950
 			tall		40
+			visible		0
 		}
 
 		ModButtonsPanel

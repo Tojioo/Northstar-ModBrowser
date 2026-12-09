@@ -6,12 +6,22 @@ global function ModBrowser_AddMenu
 global function ModBrowser_AddModsFooter
 
 const int PANELS_LEN = 15
+const string OWN_MOD_NAME = "Tojioo.ModBrowser"
 
 enum ePackageState
 {
 	NOT_INSTALLED,
 	INSTALLED,
 	UPDATE_AVAILABLE
+}
+
+enum ePluginState
+{
+	MISSING,
+	CHECKING,
+	READY,
+	NOT_ANSWERING,
+	VERSION_MISMATCH
 }
 
 struct
@@ -29,7 +39,10 @@ struct
 	string selected = ""
 	table<string, string> installed
 	string lastMessage = ""
-	bool receiverOnline = false
+	int pluginState
+	string pluginVersion = ""
+	bool isOpen = false
+	bool retrying = false
 } file
 
 void function ModBrowser_AddMenu()
@@ -97,12 +110,16 @@ void function OnModBrowserOpened()
 {
 	RegisterButtonPressedCallback( MOUSE_WHEEL_UP, OnScrollUp )
 	RegisterButtonPressedCallback( MOUSE_WHEEL_DOWN, OnScrollDown )
+	file.isOpen = true
+	SetPluginState( IsPluginLoaded() ? ePluginState.CHECKING : ePluginState.MISSING )
 	LoadCatalog()
 	RequestStatus()
 }
 
 void function OnModBrowserClosed()
 {
+	file.isOpen = false
+
 	try
 	{
 		DeregisterButtonPressedCallback( MOUSE_WHEEL_UP, OnScrollUp )
@@ -395,7 +412,12 @@ string function FormatDetails( ModBrowserPackage package )
 {
 	string text = "By " + package.owner + "\n"
 
-	if ( package.fullName in file.installed )
+	if ( file.pluginState == ePluginState.MISSING )
+	{
+		text += format( "Version %s\n", package.version )
+		text += "Installed version unknown without the plugin.\n"
+	}
+	else if ( package.fullName in file.installed )
 	{
 		string installedVersion = file.installed[ package.fullName ]
 		if ( ModBrowser_CompareVersions( installedVersion, package.version ) < 0 )
@@ -440,37 +462,112 @@ void function OnPackagePagePressed( var button )
 		LaunchExternalWebBrowser( expect ModBrowserPackage( selected ).pageUrl, WEBBROWSER_FLAG_FORCEEXTERNAL )
 }
 
-// RECEIVER
+// PLUGIN
+
+bool function IsPluginLoaded()
+{
+	// Northstar defines MODBROWSER from PluginDependencies in mod.json, 1 only while ModBrowserPlugin.dll is loaded
+	#if MODBROWSER
+		return true
+	#else
+		return false
+	#endif
+}
+
+string function ModVersion()
+{
+	foreach ( ModInfo mod in NSGetModsInformation() )
+	{
+		if ( mod.name == OWN_MOD_NAME && mod.enabled )
+			return mod.version
+	}
+
+	return ""
+}
+
+void function SetPluginState( int state )
+{
+	file.pluginState = state
+
+	if ( state == ePluginState.NOT_ANSWERING && !file.retrying )
+		thread RetryStatus()
+
+	UpdatePluginStatus()
+	ShowDetails()
+}
+
+void function UpdatePluginStatus()
+{
+	var label = Hud_GetChild( file.menu, "LabelPluginStatus" )
+	string text = PluginStatusText()
+	Hud_SetText( label, text )
+	Hud_SetVisible( label, text != "" )
+}
+
+string function PluginStatusText()
+{
+	switch ( file.pluginState )
+	{
+		case ePluginState.MISSING:
+			return "ModBrowserPlugin.dll not loaded. Reinstall Tojioo-ModBrowser, then restart the game."
+
+		case ePluginState.CHECKING:
+			return "Reading installed packages..."
+
+		case ePluginState.NOT_ANSWERING:
+			return "ModBrowser plugin is not answering."
+
+		case ePluginState.VERSION_MISMATCH:
+			return format( "ModBrowser plugin %s differs from the mod %s. Restart the game.", file.pluginVersion, ModVersion() )
+	}
+
+	return ""
+}
 
 void function RequestStatus()
 {
-	if ( ModBrowser_IsRequestRunning() )
+	if ( file.pluginState == ePluginState.MISSING || ModBrowser_IsRequestRunning() )
 		return
 
-	Hud_SetText( Hud_GetChild( file.menu, "LabelReceiverStatus" ), "Checking the receiver..." )
 	ModBrowser_SendRequest( "status", "", 2, OnStatusResponse )
+}
+
+void function RetryStatus()
+{
+	file.retrying = true
+
+	while ( true )
+	{
+		wait 5
+
+		if ( !file.isOpen || file.pluginState != ePluginState.NOT_ANSWERING )
+			break
+
+		RequestStatus()
+	}
+
+	file.retrying = false
 }
 
 void function OnStatusResponse( ModBrowserResponse response )
 {
-	file.receiverOnline = response.answered
 	if ( response.answered )
-		file.installed = response.installed
-
-	UpdateReceiverStatus()
-	DisplayPanels()
-	ShowDetails()
+		ApplyResponse( response )
+	else
+		SetPluginState( ePluginState.NOT_ANSWERING )
 }
 
-void function UpdateReceiverStatus()
+void function ApplyResponse( ModBrowserResponse response )
 {
-	string text = file.receiverOnline ? "Receiver connected." : "Receiver not running. Start it with: dotnet run receiver\\Receiver.cs (in the Tojioo.ModBrowser folder)"
-	Hud_SetText( Hud_GetChild( file.menu, "LabelReceiverStatus" ), text )
+	file.installed = response.installed
+	file.pluginVersion = response.version
+	SetPluginState( response.version == ModVersion() ? ePluginState.READY : ePluginState.VERSION_MISMATCH )
+	DisplayPanels()
 }
 
 bool function CanAct()
 {
-	return file.receiverOnline && !ModBrowser_IsRequestRunning()
+	return file.pluginState == ePluginState.READY && !ModBrowser_IsRequestRunning()
 }
 
 void function UpdateActionButtons()
@@ -478,8 +575,9 @@ void function UpdateActionButtons()
 	var install = Hud_GetChild( file.menu, "BtnInstall" )
 	var uninstall = Hud_GetChild( file.menu, "BtnUninstall" )
 
+	// Without the plugin the installed versions are unknown, so neither action fits
 	ModBrowserPackage ornull selected = FindPackage( file.selected )
-	if ( selected == null )
+	if ( selected == null || file.pluginState == ePluginState.MISSING )
 	{
 		Hud_SetVisible( install, false )
 		Hud_SetVisible( uninstall, false )
@@ -528,15 +626,13 @@ void function OnActionResponse( ModBrowserResponse response )
 
 	if ( response.answered )
 	{
-		file.installed = response.installed
-		DisplayPanels()
-		ShowDetails()
+		ApplyResponse( response )
 		return
 	}
 
 	// The action may still have finished, so the status answer decides what is installed
+	SetPluginState( ePluginState.NOT_ANSWERING )
 	RequestStatus()
-	ShowDetails()
 }
 
 void function OnReloadPressed( var button )

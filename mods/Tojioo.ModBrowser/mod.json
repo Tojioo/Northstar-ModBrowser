@@ -3,6 +3,9 @@
 	"Description": "Browse and install Thunderstore mods from the Mods menu.",
 	"Version": "0.3.0",
 	"LoadPriority": 2,
+	"PluginDependencies": [
+		"MODBROWSER"
+	],
 	"ConVars": [
 		{
 			"Name": "modbrowser_category",
