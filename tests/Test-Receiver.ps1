@@ -1,11 +1,24 @@
 #Requires -Version 7
 # Runs the receiver against a temporary game folder and checks its answers. Needs network access to Thunderstore.
+# -Only takes case file names without extension, e.g. -Only 1-Status, 2-Install.
+param([string[]] $Only = @())
 $ErrorActionPreference = 'Stop'
 
 # dotnet run builds each file into one shared folder, so a running receiver blocks the test's build
 if (Get-Process -Name Receiver -ErrorAction SilentlyContinue) {
     Write-Host 'A receiver is running. Stop it with Ctrl+C before running the tests.' -ForegroundColor Yellow
     exit 1
+}
+
+$cases = @(Get-ChildItem (Join-Path $PSScriptRoot 'Cases') -Filter '*.ps1' | Sort-Object Name)
+$unknown = @($Only | Where-Object { $_ -notin $cases.BaseName })
+if ($unknown.Count -gt 0) {
+    Write-Host "Unknown case: $($unknown -join ', ')" -ForegroundColor Yellow
+    exit 1
+}
+
+if ($Only) {
+    $cases = @($cases | Where-Object BaseName -in $Only)
 }
 
 $repo = Split-Path $PSScriptRoot -Parent
@@ -73,7 +86,7 @@ $receiver = Start-Process @receiverStart
 
 try {
     # Cases run in name order and share the same profile, later cases rely on earlier ones
-    foreach ($case in Get-ChildItem (Join-Path $PSScriptRoot 'Cases') -Filter '*.ps1' | Sort-Object Name) {
+    foreach ($case in $cases) {
         Write-Host "--- $($case.BaseName)"
         . $case.FullName
     }
