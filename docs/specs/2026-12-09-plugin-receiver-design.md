@@ -20,6 +20,7 @@ Out (release spec, later):
 - Guarding ModBrowser against uninstalling itself.
 - Thunderstore rules for packages with DLLs, DLL size, whether the PDB ships.
 - Installs that need more than the deadline: idle timeout or progress answers.
+- Apply hint for packages that ship plugins: Northstar loads plugins only at start, so their answer should say "Restart the game to apply." instead of "Reload mods to apply."
 - Release tests in game: plugin missing, loaded plugin DLL, next start, non-default profile.
 
 ## Decisions
