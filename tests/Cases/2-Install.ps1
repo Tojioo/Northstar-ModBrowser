@@ -7,6 +7,14 @@ Assert-Equal @($response.installed | Where-Object package -eq 'Team036-ClPlayerC
 $response = Send-Request 'install' 'Team036-DamageHistoryCallback'
 Assert-Equal $response.status 'rejected' 'installing an installed package is rejected'
 
+# Package names compare case-sensitively, so only the folder check sees the same folder in lower case
+$damageHistoryFolder = (Get-PackageFolders 'Team036-DamageHistoryCallback')[0]
+Rename-Item (Join-Path $packages $damageHistoryFolder) $damageHistoryFolder.ToLowerInvariant()
+$response = Send-Request 'install' 'Team036-DamageHistoryCallback'
+Assert-Equal $response.status 'rejected' 'folder that differs only in case is rejected'
+Assert-Equal $response.message "$damageHistoryFolder already exists in packages." 'rejection names the existing folder'
+Rename-Item (Join-Path $packages $damageHistoryFolder.ToLowerInvariant()) $damageHistoryFolder
+
 $response = Send-Request 'install' 'northstar-Northstar'
 Assert-Equal $response.status 'rejected' 'Northstar itself is rejected'
 
