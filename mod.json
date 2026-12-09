@@ -3,6 +3,17 @@
 	"Description": "Browse and install Thunderstore mods from the Mods menu.",
 	"Version": "0.1.0",
 	"LoadPriority": 2,
+	"ConVars": [
+		{
+			"Name": "modbrowser_category",
+			"DefaultValue": "0"
+		},
+		{
+			"Name": "modbrowser_sort",
+			"DefaultValue": "0",
+			"Flags": "ARCHIVE_PLAYERPROFILE"
+		}
+	],
 	"Scripts": [
 		{
 			"Path": "ui/modbrowser_catalog.nut",
@@ -13,10 +24,11 @@
 			"RunOn": "UI"
 		},
 		{
-			"Path": "ui/modbrowser_debug.nut",
+			"Path": "ui/modbrowser_menu.nut",
 			"RunOn": "UI",
 			"UICallback": {
-				"After": "ModBrowser_DebugInit"
+				"Before": "ModBrowser_AddMenu",
+				"After": "ModBrowser_AddModsFooter"
 			}
 		}
 	]
