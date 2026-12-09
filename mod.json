@@ -3,26 +3,16 @@
 	"Description": "Browse and install Thunderstore mods from the Mods menu.",
 	"Version": "0.1.0",
 	"LoadPriority": 2,
-	"ConCommands": [
-		{
-			"Name": "mb_search",
-			"Function": "ModBrowser_Search",
-			"Context": "UI",
-			"HelpString": "mb_search <text>: lists matching Thunderstore packages"
-		},
-		{
-			"Name": "mb_install",
-			"Function": "ModBrowser_Install",
-			"Context": "UI",
-			"HelpString": "mb_install <Owner-Name>: asks the receiver to install a package"
-		}
-	],
 	"Scripts": [
 		{
-			"Path": "ui/modbrowser.nut",
+			"Path": "ui/modbrowser_catalog.nut",
+			"RunOn": "UI"
+		},
+		{
+			"Path": "ui/modbrowser_debug.nut",
 			"RunOn": "UI",
 			"UICallback": {
-				"After": "ModBrowser_Init"
+				"After": "ModBrowser_DebugInit"
 			}
 		}
 	]
