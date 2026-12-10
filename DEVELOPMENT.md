@@ -19,6 +19,7 @@ A few things to know if you want to help.
 | `tests` | Test suite that runs against the console host |
 | `tools` | Scripts to deploy the plugin into the game and to build the release package |
 | `docs/specs` | Design specs |
+| `.local` | Not in the repo. Create it if you need a place for your own notes, plans and todo lists. Git ignores this folder |
 
 ## Building and trying it locally
 
