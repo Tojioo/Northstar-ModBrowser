@@ -6,13 +6,6 @@ $repo = Split-Path $PSScriptRoot -Parent
 $artifacts = Join-Path $repo 'artifacts'
 $version = (Get-Content (Join-Path $repo 'mods\Tojioo.ModBrowser\mod.json') -Raw | ConvertFrom-Json).Version
 
-# The plugin reports its own version, and the UI blocks every action when it differs from the mod's
-$pluginVersion = [regex]::Match((Get-Content (Join-Path $repo 'plugin\Core\Receiver.cs') -Raw), 'const string Version = "([^"]+)"').Groups[1].Value
-if ($pluginVersion -ne $version) {
-    Write-Host "mod.json says $version, plugin\Core\Receiver.cs says $pluginVersion. Make them equal first." -ForegroundColor Red
-    exit 1
-}
-
 # The Native AOT link step finds the C++ tools through vswhere.exe
 $installer = "${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer"
 if (-not ($env:PATH -split ';' -contains $installer)) {

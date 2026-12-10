@@ -1,0 +1,15 @@
+<Project>
+  <!-- mod.json holds the only version, and the plugin has to report the one it was built as -->
+  <Target Name="GenerateModVersion" BeforeTargets="CoreCompile">
+    <PropertyGroup>
+      <ModJson>$(MSBuildThisFileDirectory)..\mods\Tojioo.ModBrowser\mod.json</ModJson>
+      <ModVersion>$([System.Text.RegularExpressions.Regex]::Match($([System.IO.File]::ReadAllText('$(ModJson)')), '"Version"\s*:\s*"([^"]+)"').Groups.get_Item(1).Value)</ModVersion>
+      <ModVersionSource>$(IntermediateOutputPath)ModVersion.g.cs</ModVersionSource>
+    </PropertyGroup>
+    <Error Condition="'$(ModVersion)' == ''" Text="No &quot;Version&quot; found in $(ModJson)." />
+    <WriteLinesToFile File="$(ModVersionSource)" Lines="static class ModVersion { public const string Value = &quot;$(ModVersion)&quot;%3B }" Overwrite="true" WriteOnlyWhenDifferent="true" />
+    <ItemGroup>
+      <Compile Include="$(ModVersionSource)" />
+    </ItemGroup>
+  </Target>
+</Project>

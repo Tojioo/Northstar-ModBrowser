@@ -43,7 +43,7 @@ The plugin's game-side code and the Squirrel UI only run inside the game, so che
 ## Branches and releases
 
 - Branch off `dev` and open pull requests against `dev`. The tests run on every pull request and have to pass.
-- Leave the version as it is. A release raises it in [`mod.json`](mods/Tojioo.ModBrowser/mod.json) and [`plugin\Core\Receiver.cs`](plugin/Core/Receiver.cs) when `dev` is merged into `main`. The release pipeline then builds the package with [`tools\Build-Package.ps1`](tools/Build-Package.ps1) and drafts the GitHub release.
+- Leave the version as it is. A release raises it in [`mod.json`](mods/Tojioo.ModBrowser/mod.json) when `dev` is merged into `main`, and the plugin build takes it from there. The release pipeline then builds the package with [`tools\Build-Package.ps1`](tools/Build-Package.ps1) and drafts the GitHub release.
 
 ## Debugging
 

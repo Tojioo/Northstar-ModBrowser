@@ -75,7 +75,7 @@ sealed class Receiver
     /// <summary>
     /// Version of the plugin, sent in every response so the UI can compare it with the mod's version.
     /// </summary>
-    public const string Version = "0.3.0";
+    public const string Version = ModVersion.Value;
 
     const int ResponseAttempts = 20;
     static readonly TimeSpan ResponseRetryDelay = TimeSpan.FromMilliseconds(50);
