@@ -114,7 +114,7 @@ ModBrowserPackage ornull function ParsePackage( table entry )
 
 	// The plugin refuses these, so the browser doesn't offer them
 	string fullName = expect string( entry[ "full_name" ] )
-	if ( fullName == "northstar-Northstar" || fullName == "northstar-NorthstarReleaseCandidate" || fullName == "ebkr-r2modman" )
+	if ( fullName == "northstar-Northstar" || fullName == "northstar-NorthstarReleaseCandidate" || fullName == "ebkr-r2modman" || fullName == "Tojioo-ModBrowser" )
 		return null
 
 	table latest = expect table( versions[ 0 ] )
