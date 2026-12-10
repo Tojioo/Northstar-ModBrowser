@@ -64,7 +64,7 @@ $manifest = [ordered]@{
     version_number = $version
     website_url = 'https://github.com/Tojioo/Northstar-ModBrowser'
     description = 'Browse, install, update and uninstall Thunderstore mods from inside the game.'
-    dependencies = @()
+    dependencies = @('northstar-Northstar-1.31.16')
 }
 Set-Content -LiteralPath (Join-Path $stage 'manifest.json') -Value ($manifest | ConvertTo-Json) -NoNewline
 

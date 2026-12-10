@@ -5,7 +5,7 @@ Browse, install, update and uninstall [Thunderstore](https://northstar.thunderst
 ## Requirements
 
 - Windows 10 or 11, 64-bit
-- Titanfall 2 with [Northstar](https://northstar.tf) 1.31 or newer
+- Titanfall 2 with [Northstar](https://northstar.tf)
 
 ## Installation
 
