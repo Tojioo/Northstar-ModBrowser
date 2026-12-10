@@ -72,4 +72,8 @@ jobs:
       - name: Create draft release
         run: |
           version='${{ needs.build.outputs.version }}'
-          gh release create "v$version" "Tojioo-ModBrowser-$version.zip" --repo "$GITHUB_REPOSITORY" --draft --title "ModBrowser $version" --generate-notes --target "$GITHUB_SHA"
+          early_version_note=()
+          if [ "${version%%.*}" = "0" ]; then
+            early_version_note=(--notes "> This is an early 0.x version. If you run into problems, please [open an issue](https://github.com/$GITHUB_REPOSITORY/issues).")
+          fi
+          gh release create "v$version" "Tojioo-ModBrowser-$version.zip" --repo "$GITHUB_REPOSITORY" --draft --title "ModBrowser $version" --generate-notes "${early_version_note[@]}" --target "$GITHUB_SHA"

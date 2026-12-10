@@ -5,7 +5,7 @@ Browse, install, update and uninstall [Thunderstore](https://northstar.thunderst
 ## Requirements
 
 - Windows 10 or 11, 64-bit
-- Titanfall 2 with [Northstar](https://northstar.tf) 1.31 or newer
+- Titanfall 2 with [Northstar](https://northstar.tf)
 
 ## Installation
 
@@ -37,7 +37,7 @@ To build it yourself, see [DEVELOPMENT.md](DEVELOPMENT.md).
 4. Press Install, Update or Uninstall. Install also installs the mod's dependencies, Uninstall leaves them installed.
 5. Press "Reload Mods" to load the changes. Mods that come with a plugin (a DLL) only load after a game restart.
 
-Uninstalled mods go to the Windows Recycle Bin. NSFW and deprecated mods are hidden, and Northstar itself and mod managers can't be installed from the browser.
+Uninstalled mods go to the Windows Recycle Bin. NSFW and deprecated mods are hidden, and so are Northstar itself, mod managers and ModBrowser itself.
 
 ## Troubleshooting
 

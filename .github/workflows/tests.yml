@@ -22,9 +22,6 @@ jobs:
         shell: pwsh
         run: ./tests/Test-Receiver.ps1
 
-      - name: Build plugin
+      - name: Build package
         shell: pwsh
-        run: |
-          $env:PATH += ";${env:ProgramFiles(x86)}\Microsoft Visual Studio\Installer"
-          dotnet publish plugin/ModBrowserPlugin.cs -c Release -o artifacts/plugin
-          if ($LASTEXITCODE -ne 0) { exit 1 }
+        run: ./tools/Build-Package.ps1

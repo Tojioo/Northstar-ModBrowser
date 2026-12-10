@@ -91,7 +91,8 @@ function Get-PackageFolders([string] $Package) {
 
 $hostStart = @{
     FilePath = 'dotnet'
-    ArgumentList = @('run', "`"$repo\plugin\ReceiverHost.cs`"", '--', "`"$profile`"")
+    # dotnet run would reuse its last build when only mod.json changed, and the version is compiled in from there
+    ArgumentList = @('run', '--no-cache', "`"$repo\plugin\ReceiverHost.cs`"", '--', "`"$profile`"")
     PassThru = $true
     WindowStyle = 'Hidden'
 }
