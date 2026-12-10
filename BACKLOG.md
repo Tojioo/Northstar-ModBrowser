@@ -37,6 +37,8 @@ Type: **Story** (a normal item) · **Bug** (something broken) · **Feature** (la
 |----|-------|---------|------|-------|------------|
 | 1  | MB-07 | Story   | Restart hint for plugin packages | Northstar loads plugins only at start, so packages that ship `plugins\*.dll` should answer "Restart the game to apply." instead of "Reload mods to apply." |  |
 | 2  | MB-08 | Story   | Installs beyond the deadline | One request may take 110 s today, so large packages fail on slow connections (about 140 MB at 10 Mbit/s). Idle timeout or progress answers. |  |
+| 3  | MB-12 | Story   | Keep the reload hint until the mod is loaded | "Reload mods to apply." shows once after an install. Selecting the mod again shows nothing, although it is not loaded yet. Keep the hint on the mod until it is loaded. |  |
+| 4  | MB-13 | Story   | No reload hint for mods that were never loaded | Uninstalling a mod that was installed but never loaded answers "Removed X. Reload mods to apply." No reload is needed then, so answer only "Removed X." |  |
 
 ## Release
 
