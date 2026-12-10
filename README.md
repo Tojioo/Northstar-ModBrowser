@@ -10,7 +10,19 @@ Browse, install, update and uninstall [Thunderstore](https://northstar.thunderst
 ## Installation
 
 1. Download `Tojioo-ModBrowser-<version>.zip` from the [latest release](https://github.com/Tojioo/Northstar-ModBrowser/releases/latest).
-2. Extract it into `Titanfall2\R2Northstar\packages`, so that you end up with `R2Northstar\packages\Tojioo-ModBrowser-<version>\mods` and `...\plugins`.
+2. Place the zip into `Titanfall2\R2Northstar\packages`, right-click it and choose "Extract All". Afterwards there should be the following structure:
+
+   ```
+   Titanfall2
+   └── R2Northstar
+       └── packages
+           └── Tojioo-ModBrowser-<version>
+               ├── mods
+               └── plugins
+   ```
+
+   Then delete the zip.
+
 3. Start the game. The Mods menu now has a "Browse Thunderstore" button.
 
 To update ModBrowser, delete the old `Tojioo-ModBrowser-<version>` folder first. Northstar disables a mod when two of its versions are installed.
