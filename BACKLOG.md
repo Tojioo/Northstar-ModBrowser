@@ -46,8 +46,7 @@ Type: **Story** (a normal item) · **Bug** (something broken) · **Feature** (la
 
 | #  | ID    | Type    | Item | Notes | Depends on |
 |----|-------|---------|------|-------|------------|
-| 1  | MB-09 | Story   | Release tests | In-game end-to-end checks: plugin missing, loaded plugin DLL, next start, non-default profile. |  |
-| 2  | MB-10 | Feature | Thunderstore release | Package with `manifest.json`, `icon.png`, `README.md` and a zip of `mods/`, the DLL and `LICENSE`. Guard against uninstalling itself, Thunderstore rules for DLLs, DLL size, PDB or not. Open points in the "Out" list of `docs/specs/2026-12-09-plugin-receiver-design.md`. | MB-09 |
+| 1  | MB-10 | Feature | Thunderstore release | This is version 1.0.0. The package build (`tools\Build-Package.ps1`) and the release pipeline exist since 0.3.0, which is on GitHub only. Still open: the Thunderstore team and upload, `icon.png`, Thunderstore rules for DLLs, DLL size, PDB or not, and the points in the "Out" list of `docs/specs/2026-12-09-plugin-receiver-design.md`. |  |
 
 ## Menus
 
@@ -64,3 +63,4 @@ Type: **Story** (a normal item) · **Bug** (something broken) · **Feature** (la
 | MB-01 | Receiver proof of concept | Console commands in game and an external receiver installing through the Safe I/O file channel (2026-12-08). |
 | MB-02 | Browser UI | "Browse Thunderstore" menu with list, filters, sorting, details, install, update, uninstall and receiver status, version 0.2.0 (2026-12-09). |
 | MB-03 | Plugin receiver | Receiver as a Native AOT Northstar plugin on a shared core with test host, plugin states and version check in the UI, version 0.3.0. Spec `docs/specs/2026-12-09-plugin-receiver-design.md` (2026-12-09). |
+| MB-09 | Release tests | Dropped: no scripted in-game release tests while the project has one contributor. A release gets a quick run with the release zip installed as a package instead (2026-12-10). |
