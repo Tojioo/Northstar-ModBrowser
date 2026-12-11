@@ -8,20 +8,30 @@ Type: **Story** (a normal item) · **Bug** (something broken) · **Feature** (la
 
 ## Work order
 
-1. Browser › List
-2. Packages › Dependencies
-3. Packages › Installs
-4. Release › Thunderstore
+1. Browser › Settings
+2. Packages › Installs
+3. Browser › List
+4. Packages › Dependencies
 5. Menus › Mods menu
+6. Release › Thunderstore
+
+Version 1.1.0 covers MB-14, MB-15, MB-12, MB-13, MB-07, MB-08 and MB-05.
 
 ## Browser
+
+### Settings
+
+| #  | ID    | Type    | Item | Notes | Depends on |
+|----|-------|---------|------|-------|------------|
+| 1  | MB-14 | Story   | Mod Settings switches | "Show NSFW mods" and "Show deprecated mods" in Northstar's Mod Settings menu. Both kinds are hidden today. The plugin refuses deprecated packages itself, so that rule has to follow the switch. |  |
+| 2  | MB-15 | Story   | Mark verified mods | Mark the mods of Northstar's verified list (`verified-mods.json` in `R2Northstar/VerifiedMods`) in the list, and add a "Verified only" switch. | MB-14 |
 
 ### List
 
 | #  | ID    | Type    | Item | Notes | Depends on |
 |----|-------|---------|------|-------|------------|
-| 1  | MB-04 | Story   | Smooth mouse wheel scrolling | The list jumps 5 entries per notch and feels jerky. |  |
-| 2  | MB-05 | Story   | "Installed" category | A category after "All" that shows only installed packages, with available updates first. |  |
+| 1  | MB-05 | Story   | "Installed" category | A category after "All" that shows only installed packages, with available updates first. |  |
+| 2  | MB-04 | Story   | Smooth mouse wheel scrolling | The list jumps 5 entries per notch and feels jerky. |  |
 
 ## Packages
 
@@ -35,10 +45,10 @@ Type: **Story** (a normal item) · **Bug** (something broken) · **Feature** (la
 
 | #  | ID    | Type    | Item | Notes | Depends on |
 |----|-------|---------|------|-------|------------|
-| 1  | MB-07 | Story   | Restart hint for plugin packages | Northstar loads plugins only at start, so packages that ship `plugins\*.dll` should answer "Restart the game to apply." instead of "Reload mods to apply." |  |
-| 2  | MB-08 | Story   | Installs beyond the deadline | One request may take 110 s today, so large packages fail on slow connections (about 140 MB at 10 Mbit/s). Idle timeout or progress answers. |  |
-| 3  | MB-12 | Story   | Keep the reload hint until the mod is loaded | "Reload mods to apply." shows once after an install. Selecting the mod again shows nothing, although it is not loaded yet. Keep the hint on the mod until it is loaded. |  |
-| 4  | MB-13 | Story   | No reload hint for mods that were never loaded | Uninstalling a mod that was installed but never loaded answers "Removed X. Reload mods to apply." No reload is needed then, so answer only "Removed X." |  |
+| 1  | MB-12 | Story   | Keep the reload hint until the mod is loaded | "Reload mods to apply." shows once after an install. Selecting the mod again shows nothing, although it is not loaded yet. Keep the hint on the mod until it is loaded. |  |
+| 2  | MB-13 | Story   | No reload hint for mods that were never loaded | Uninstalling a mod that was installed but never loaded answers "Removed X. Reload mods to apply." No reload is needed then, so answer only "Removed X." |  |
+| 3  | MB-07 | Story   | Restart hint for plugin packages | Northstar loads plugins only at start, so packages that ship `plugins\*.dll` should answer "Restart the game to apply." instead of "Reload mods to apply." |  |
+| 4  | MB-08 | Story   | Installs beyond the deadline | One request may take 110 s today, so large packages fail on slow connections (about 140 MB at 10 Mbit/s). Idle timeout or progress answers. |  |
 
 ## Release
 
@@ -46,7 +56,7 @@ Type: **Story** (a normal item) · **Bug** (something broken) · **Feature** (la
 
 | #  | ID    | Type    | Item | Notes | Depends on |
 |----|-------|---------|------|-------|------------|
-| 1  | MB-10 | Feature | Thunderstore release | This is version 1.0.0. The package build (`tools\Build-Package.ps1`) and the release pipeline exist since 0.3.0, which is on GitHub only. Still open: the Thunderstore team and upload, `icon.png`, Thunderstore rules for DLLs, DLL size, PDB or not, and the points in the "Out" list of `docs/specs/2026-12-09-plugin-receiver-design.md`. |  |
+| 1  | MB-10 | Feature | Thunderstore release | Parked. Thunderstore accepts no new mod managers or browsers at the moment (answer of its moderators to the 1.0.0 upload, 2026-12-10), so releases are on GitHub only. The package is ready for the day that changes: icon, manifest with the Northstar dependency, and ModBrowser skips its own package. |  |
 
 ## Menus
 
