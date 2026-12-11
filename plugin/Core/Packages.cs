@@ -19,9 +19,6 @@ sealed class Packages
     // Northstar itself and a mod manager break the install when they land in the packages folder
     static readonly string[] BlockedPackages = ["northstar-Northstar", "northstar-NorthstarReleaseCandidate", "ebkr-r2modman"];
 
-    // Its own plugin is loaded while the game runs, so ModBrowser can't replace itself
-    const string OwnPackage = "Tojioo-ModBrowser";
-
     readonly ProfilePaths paths;
     readonly Action<int, string> log;
     readonly bool debug;
@@ -249,7 +246,7 @@ sealed class Packages
         foreach (var dependency in package.Versions[0].Dependencies)
         {
             var name = PackageName(dependency);
-            if (BlockedPackages.Contains(name) || name == OwnPackage || IsInstalled(name))
+            if (BlockedPackages.Contains(name) || IsInstalled(name))
             {
                 continue;
             }
@@ -558,11 +555,6 @@ sealed class Packages
         if (BlockedPackages.Contains(package.FullName))
         {
             return $"{package.FullName} is Northstar or a mod manager, not a mod.";
-        }
-
-        if (package.FullName == OwnPackage)
-        {
-            return $"{OwnPackage} can't change itself. Use a mod manager or the release zip.";
         }
 
         if (package.IsDeprecated)
