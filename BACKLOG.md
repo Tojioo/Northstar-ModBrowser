@@ -13,7 +13,6 @@ Type: **Story** (a normal item) · **Bug** (something broken) · **Feature** (la
 3. Browser › List
 4. Packages › Dependencies
 5. Menus › Mods menu
-6. Release › Thunderstore
 
 Version 1.1.0 covers MB-14, MB-15, MB-12, MB-13, MB-07, MB-08 and MB-05.
 
@@ -50,14 +49,6 @@ Version 1.1.0 covers MB-14, MB-15, MB-12, MB-13, MB-07, MB-08 and MB-05.
 | 3  | MB-07 | Story   | Restart hint for plugin packages | Northstar loads plugins only at start, so packages that ship `plugins\*.dll` should answer "Restart the game to apply." instead of "Reload mods to apply." |  |
 | 4  | MB-08 | Story   | Installs beyond the deadline | One request may take 110 s today, so large packages fail on slow connections (about 140 MB at 10 Mbit/s). Idle timeout or progress answers. |  |
 
-## Release
-
-### Thunderstore
-
-| #  | ID    | Type    | Item | Notes | Depends on |
-|----|-------|---------|------|-------|------------|
-| 1  | MB-10 | Feature | Thunderstore release | Parked. Thunderstore accepts no new mod managers or browsers at the moment (answer of its moderators to the 1.0.0 upload, 2026-12-10), so releases are on GitHub only. The package is ready for the day that changes: icon, manifest with the Northstar dependency, and ModBrowser skips its own package. |  |
-
 ## Menus
 
 ### Mods menu
@@ -74,3 +65,4 @@ Version 1.1.0 covers MB-14, MB-15, MB-12, MB-13, MB-07, MB-08 and MB-05.
 | MB-02 | Browser UI | "Browse Thunderstore" menu with list, filters, sorting, details, install, update, uninstall and receiver status, version 0.2.0 (2026-12-09). |
 | MB-03 | Plugin receiver | Receiver as a Native AOT Northstar plugin on a shared core with test host, plugin states and version check in the UI, version 0.3.0. Spec `docs/specs/2026-12-09-plugin-receiver-design.md` (2026-12-09). |
 | MB-09 | Release tests | Dropped: no scripted in-game release tests while the project has one contributor. A release gets a quick run with the release zip installed as a package instead (2026-12-10). |
+| MB-10 | Thunderstore release | Dropped: Thunderstore accepts no in-game mod managers or browsers, also not when it opens up for mod managers again (answer of its moderators, 2026-12-11). Releases stay on GitHub. |
