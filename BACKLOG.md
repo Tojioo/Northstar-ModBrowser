@@ -38,7 +38,7 @@ Version 1.1.0 covers MB-14, MB-15, MB-12, MB-13, MB-07, MB-08 and MB-05.
 
 | #  | ID    | Type    | Item | Notes | Depends on |
 |----|-------|---------|------|-------|------------|
-| 1  | MB-06 | Story   | Dependency-only packages | Mark packages that were only installed as a dependency and offer to remove them with the package that pulled them in. Uninstalling a package leaves its dependencies behind today. |  |
+| 1  | MB-06 | Story   | Install and uninstall with or without dependencies | "Install" and "Uninstall" only touch the mod itself. "Install with dependencies" and "Uninstall with dependencies" show only when there are dependencies to add or remove, and the install one comes first. Uninstalling with dependencies keeps those another installed mod needs, and shows what it will remove before it does. "Install" names the missing dependencies, "Uninstall" names the mods that still need the removed one. "Update" only adds dependencies that are new in the updated version. Deprecated dependencies are skipped and named. |  |
 
 ### Installs
 
@@ -48,6 +48,7 @@ Version 1.1.0 covers MB-14, MB-15, MB-12, MB-13, MB-07, MB-08 and MB-05.
 | 2  | MB-13 | Story   | No reload hint for mods that were never loaded | Uninstalling a mod that was installed but never loaded answers "Removed X. Reload mods to apply." No reload is needed then, so answer only "Removed X." |  |
 | 3  | MB-07 | Story   | Restart hint for plugin packages | Northstar loads plugins only at start, so packages that ship `plugins\*.dll` should answer "Restart the game to apply." instead of "Reload mods to apply." |  |
 | 4  | MB-08 | Story   | Installs beyond the deadline | One request may take 110 s today, so large packages fail on slow connections (about 140 MB at 10 Mbit/s). Idle timeout or progress answers. |  |
+| 5  | MB-16 | Story   | Install a specific version | Only the latest version can be installed today, but servers require an exact one. Let the user pick a version, and replace the installed one. |  |
 
 ## Menus
 
