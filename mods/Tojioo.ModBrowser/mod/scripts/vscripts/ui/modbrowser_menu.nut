@@ -169,7 +169,7 @@ void function SetListStatus( string text, bool showRetry )
 
 void function Refresh()
 {
-	FilterPackages()
+	UpdateList()
 
 	if ( !IsShown( file.selected ) )
 	{
@@ -177,11 +177,17 @@ void function Refresh()
 		file.lastMessage = ""
 	}
 
+	ShowDetails()
+}
+
+void function UpdateList()
+{
+	FilterPackages()
+
 	if ( ModBrowser_GetCatalog().len() > 0 )
 		SetListStatus( file.shown.len() == 0 ? "No packages match the filters." : "", false )
 
 	ValidateScrollOffset()
-	ShowDetails()
 }
 
 void function OnFiltersChange( var button )
@@ -206,6 +212,9 @@ void function FilterPackages()
 	file.shown.clear()
 	foreach ( ModBrowserPackage package in ModBrowser_GetCatalog() )
 	{
+		if ( IsHidden( package ) )
+			continue
+
 		// The full name is Owner-Name, so one search covers owner and name
 		if ( term.len() > 0 && package.fullName.tolower().find( term ) == null )
 			continue
@@ -229,6 +238,18 @@ void function FilterPackages()
 		default:
 			file.shown.sort( SortByDownloads )
 	}
+}
+
+bool function IsHidden( ModBrowserPackage package )
+{
+	// Installed mods stay listed, or they couldn't be uninstalled here
+	if ( package.fullName in file.installed )
+		return false
+
+	if ( package.isNsfw && !GetConVarBool( "modbrowser_show_nsfw" ) )
+		return true
+
+	return package.isDeprecated && !GetConVarBool( "modbrowser_show_deprecated" )
 }
 
 bool function IsShown( string fullName )
@@ -412,6 +433,12 @@ string function FormatDetails( ModBrowserPackage package )
 {
 	string text = "By " + package.owner + "\n"
 
+	if ( package.isDeprecated )
+		text += "Deprecated\n"
+
+	if ( package.isNsfw )
+		text += "NSFW\n"
+
 	if ( file.pluginState == ePluginState.MISSING )
 	{
 		text += format( "Version %s\n", package.version )
@@ -562,7 +589,7 @@ void function ApplyResponse( ModBrowserResponse response )
 	file.installed = response.installed
 	file.pluginVersion = response.version
 	SetPluginState( response.version == ModVersion() ? ePluginState.READY : ePluginState.VERSION_MISMATCH )
-	DisplayPanels()
+	UpdateList()
 }
 
 bool function CanAct()

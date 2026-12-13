@@ -557,11 +557,6 @@ sealed class Packages
             return $"{package.FullName} is Northstar or a mod manager, not a mod.";
         }
 
-        if (package.IsDeprecated)
-        {
-            return $"{package.FullName} is deprecated.";
-        }
-
         if (package.Versions.Count == 0)
         {
             return $"{package.FullName} has no released version.";

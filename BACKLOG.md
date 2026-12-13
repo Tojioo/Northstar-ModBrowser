@@ -7,7 +7,6 @@ Items are in work order. IDs never change.
 
 | ID    | Item                                           | Notes                                                                                                                                 | Tag     |
 |-------|------------------------------------------------|---------------------------------------------------------------------------------------------------------------------------------------|---------|
-| MB-14 | Mod Settings switches                          | `"Show NSFW mods"` and `"Show deprecated mods"`, both hidden today. Plugin also refuses deprecated packages and has to follow switch. | `Logic` |
 | MB-15 | Mark verified mods                             | Based on `verified-mods.json` in `R2Northstar/VerifiedMods`. Plus a `"Verified only"` switch.                                         | `UI`    |
 | MB-12 | Keep the reload hint until the mod is loaded   | `"Reload mods to apply."` is gone once mod is selected again.                                                                         | `UI`    |
 | MB-13 | No reload hint for mods that were never loaded | Uninstalling one should answer only `"Removed X."`                                                                                    | `UI`    |
@@ -34,3 +33,4 @@ Items are in work order. IDs never change.
 | MB-03 | Plugin receiver           | Native AOT plugin. Spec `docs/specs/2026-12-09-plugin-receiver-design.md`.                  |
 | MB-09 | Release tests             | Dropped: one contributor, a quick run with the release zip is enough.                       |
 | MB-10 | Thunderstore release      | Dropped: Thunderstore accepts no in-game mod managers or browsers. Releases stay on GitHub. |
+| MB-14 | Mod Settings switches     | `"Show NSFW Mods"` and `"Show Deprecated Mods"`. Installed mods always show.                |

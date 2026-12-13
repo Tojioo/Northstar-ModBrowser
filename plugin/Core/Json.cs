@@ -19,7 +19,7 @@ record InstalledPackage(string Package, string Version);
 /// <summary>
 /// Package entry from the Thunderstore v1 package list.
 /// </summary>
-record ThunderstorePackage(string FullName, bool IsDeprecated, List<ThunderstoreVersion> Versions);
+record ThunderstorePackage(string FullName, List<ThunderstoreVersion> Versions);
 
 /// <summary>
 /// One released version of a Thunderstore package.

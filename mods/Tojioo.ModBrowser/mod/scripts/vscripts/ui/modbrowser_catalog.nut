@@ -14,6 +14,8 @@ global struct ModBrowserPackage
 	array<string> categories
 	array<string> dependencies
 	string pageUrl
+	bool isDeprecated
+	bool isNsfw
 }
 
 const string PACKAGE_LIST_URL = "https://northstar.thunderstore.io/api/v1/package/"
@@ -105,9 +107,6 @@ string function ParseCatalog( HttpRequestResponse response )
 
 ModBrowserPackage ornull function ParsePackage( table entry )
 {
-	if ( expect bool( entry[ "is_deprecated" ] ) || expect bool( entry[ "has_nsfw_content" ] ) )
-		return null
-
 	array versions = expect array( entry[ "versions" ] )
 	if ( versions.len() == 0 )
 		return null
@@ -128,6 +127,8 @@ ModBrowserPackage ornull function ParsePackage( table entry )
 	package.description = expect string( latest[ "description" ] )
 	package.dateUpdated = dateUpdated.slice( 0, 10 )
 	package.pageUrl = expect string( entry[ "package_url" ] )
+	package.isDeprecated = expect bool( entry[ "is_deprecated" ] )
+	package.isNsfw = expect bool( entry[ "has_nsfw_content" ] )
 
 	foreach ( var version in versions )
 	{

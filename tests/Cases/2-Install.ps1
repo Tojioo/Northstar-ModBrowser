@@ -21,5 +21,9 @@ Assert-Equal $response.status 'rejected' 'Northstar itself is rejected'
 $response = Send-Request 'install' 'Kesomannen-GaleModManager'
 Assert-Equal $response.message 'Kesomannen-GaleModManager is Northstar or a mod manager, not a mod.' 'mod manager is rejected'
 
+$response = Send-Request 'install' 'Team036-BetterMatchmaking'
+Assert-Equal $response.status 'ok' 'deprecated mod is installed'
+Assert-Equal (Get-PackageFolders 'Team036-BetterMatchmaking').Count 1 'deprecated mod folder exists'
+
 $response = Send-Request 'install' 'Tojioo-DoesNotExist'
 Assert-Equal $response.status 'rejected' 'unknown package is rejected'
