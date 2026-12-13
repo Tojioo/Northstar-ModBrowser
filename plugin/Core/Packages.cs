@@ -17,7 +17,7 @@ sealed class Packages
     static readonly SearchValues<char> InvalidNameChars = SearchValues.Create(Path.GetInvalidFileNameChars());
 
     // Northstar itself and a mod manager break the install when they land in the packages folder
-    static readonly string[] BlockedPackages = ["northstar-Northstar", "northstar-NorthstarReleaseCandidate", "ebkr-r2modman"];
+    static readonly string[] BlockedPackages = ["northstar-Northstar", "northstar-NorthstarReleaseCandidate", "ebkr-r2modman", "Kesomannen-GaleModManager"];
 
     readonly ProfilePaths paths;
     readonly Action<int, string> log;
