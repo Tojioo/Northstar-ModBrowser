@@ -34,7 +34,9 @@ void function ModBrowser_LoadCatalog( void functionref( string ) onDone )
 		return
 	}
 
-	NSHttpGet( PACKAGE_LIST_URL, {},
+	NSHttpGet(
+		PACKAGE_LIST_URL,
+		{},
 		void function( HttpRequestResponse response ) : ( onDone )
 		{
 			onDone( ParseCatalog( response ) )
@@ -42,7 +44,8 @@ void function ModBrowser_LoadCatalog( void functionref( string ) onDone )
 		void function( HttpRequestFailure failure ) : ( onDone )
 		{
 			onDone( "Could not reach Thunderstore: " + failure.errorMessage )
-		} )
+		}
+	)
 }
 
 array<ModBrowserPackage> function ModBrowser_GetCatalog()
@@ -113,7 +116,10 @@ ModBrowserPackage ornull function ParsePackage( table entry )
 
 	// The plugin refuses these, so the browser doesn't offer them
 	string fullName = expect string( entry[ "full_name" ] )
-	if ( fullName == "northstar-Northstar" || fullName == "northstar-NorthstarReleaseCandidate" || fullName == "ebkr-r2modman" || fullName == "Kesomannen-GaleModManager" )
+	if (
+		fullName == "northstar-Northstar" || fullName == "northstar-NorthstarReleaseCandidate" || fullName == "ebkr-r2modman" ||
+		fullName == "Kesomannen-GaleModManager"
+	)
 		return null
 
 	table latest = expect table( versions[ 0 ] )

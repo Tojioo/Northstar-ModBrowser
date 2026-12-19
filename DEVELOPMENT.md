@@ -40,6 +40,8 @@ After changes:
 
 The plugin's game-side code and the Squirrel UI only run inside the game, so check those there.
 
+Squirrel scripts follow Northstar's format. The test workflow checks them with [sqformat](https://github.com/Bobbyperson/sqformat) 1.2.1, the version Northstar uses. Locally, `sqformat -dr mods` shows what would change and `sqformat -ir mods` fixes it.
+
 ## Branches and releases
 
 - Branch off `dev` and open pull requests against `dev`. The tests run on every pull request and have to pass.

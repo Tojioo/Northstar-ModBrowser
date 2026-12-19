@@ -25,3 +25,22 @@ jobs:
       - name: Build package
         shell: pwsh
         run: ./tools/Build-Package.ps1
+
+  format:
+    name: Format
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: mods
+    steps:
+      - uses: actions/checkout@v4
+
+      # Same version as Northstar's own check, pinned to the checksum GitHub lists for the release asset
+      - name: Download sqformat
+        run: |
+          curl -sSL https://github.com/Bobbyperson/sqformat/releases/download/v1.2.1/sqformat-linux-x86_64 -o sqformat
+          echo "4ba3293b80358790fbe4efe9f8629dada7657bf47f0b13a7aa3d5184aa966c2f  sqformat" | sha256sum -c
+          chmod +x sqformat
+
+      - name: Check formatting
+        run: ./sqformat -dr .
